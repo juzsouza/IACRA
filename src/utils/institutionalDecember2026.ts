@@ -63,3 +63,44 @@ export function simulateInstitutionalDecemberProportion(
     chargeableLessons: charged,
   };
 }
+
+export const INSTITUTIONAL_RECESS_START = '2026-12-10';
+export const INSTITUTIONAL_RECESS_END = '2027-01-10';
+
+export type DecemberScheduledClass = {
+  id?: string;
+  date: string;
+  status: string;
+};
+
+/**
+ * Conta somente aulas explicitamente vinculadas à matrícula/grupo.
+ * A agenda precisa ter ao menos uma aula registrada em dezembro; ausência
+ * de dados não é interpretada como isenção.
+ */
+export function calculateScheduledDecemberCharge(
+  input: Omit<DecemberProportionalInput, 'chargeableLessons'> & {classes: DecemberScheduledClass[]}
+): DecemberProportionalResult {
+  const december = (input.classes || []).filter(c =>
+    c.date?.slice(0, 7) === INSTITUTIONAL_DECEMBER_COMPETENCE
+  );
+  if (input.competence === INSTITUTIONAL_DECEMBER_COMPETENCE &&
+      input.category !== 'choir' && !input.alreadySettled && december.length === 0) {
+    return {
+      applicable:false,reason:'missing_schedule',
+      originalPrice:cents(Number(input.monthlyFee)),
+      finalPrice:cents(Number(input.monthlyFee)),
+      recessDiscount:0,
+      contractedLessons:input.contractedLessons,
+      chargeableLessons:0,
+    };
+  }
+  const count = december.filter(c =>
+    c.date < INSTITUTIONAL_RECESS_START &&
+    c.status !== 'cancelled'
+  ).length;
+  return simulateInstitutionalDecemberProportion({
+    ...input,
+    chargeableLessons: Math.min(count, input.contractedLessons),
+  });
+}
