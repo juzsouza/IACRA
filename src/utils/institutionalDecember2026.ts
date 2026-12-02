@@ -105,3 +105,34 @@ export function calculateScheduledDecemberCharge(
     chargeableLessons: Math.min(count, input.contractedLessons),
   });
 }
+
+/** Aulas quinzenais são primeiro candidatas a reagendamento; semanais têm abatimento. */
+export type DecemberBillingFrequency = 'semanal' | 'quinzenal';
+export type DecemberBillingPlan = {
+  decision: 'integral' | 'abatimento' | 'aguardando_reagendamento' | 'conferencia';
+  preview: DecemberProportionalResult;
+  pendingLessons: number;
+  /** A prévia não pode ser persistida enquanto estiver aguardando reagendamento. */
+  canFinalize: boolean;
+};
+
+export function planDecemberBillingByFrequency(
+  input: Omit<DecemberProportionalInput, 'chargeableLessons' | 'contractedLessons'> & {
+    frequency: DecemberBillingFrequency;
+    classes: DecemberScheduledClass[];
+  }
+): DecemberBillingPlan {
+  const contractedLessons = input.frequency === 'quinzenal' ? 2 : 4;
+  const preview = calculateScheduledDecemberCharge({...input, contractedLessons});
+  const pendingLessons = Math.max(0, contractedLessons - preview.chargeableLessons);
+  if (!preview.applicable) {
+    return {decision:'conferencia',preview,pendingLessons,canFinalize:false};
+  }
+  if (input.frequency === 'quinzenal' && pendingLessons > 0) {
+    return {decision:'aguardando_reagendamento',preview,pendingLessons,canFinalize:false};
+  }
+  return {
+    decision:pendingLessons === 0 ? 'integral' : 'abatimento',
+    preview,pendingLessons,canFinalize:true,
+  };
+}
