@@ -6,6 +6,7 @@ export function getCompletedCompetenceIncome<T extends {
   type: string;
   status: string;
   description: string;
+  amount: number;
 }>(transactions: T[], month: number, year: number): T[] {
   const target = `${String(month).padStart(2, '0')}/${year}`;
   return transactions.filter(t =>
@@ -20,7 +21,7 @@ export function getCompletedCompetenceIncome<T extends {
  * A situação atual do aluno/matrícula deliberadamente não participa do filtro.
  */
 export function getHistoricalEnrollmentPaymentIds<
-  T extends { type: string; status: string; description: string },
+  T extends { type: string; status: string; description: string; amount: number },
 >(transactions: T[], month: number, year: number): string[] {
   const ids = new Set<string>();
   for (const t of getCompletedCompetenceIncome(transactions, month, year)) {
