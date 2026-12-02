@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { simulateInstitutionalDecemberProportion as simulate, calculateScheduledDecemberCharge, INSTITUTIONAL_RECESS_END, INSTITUTIONAL_RETURN_DATE } from '../utils/institutionalDecember2026';
+import { simulateInstitutionalDecemberProportion as simulate, calculateScheduledDecemberCharge, INSTITUTIONAL_RECESS_END, INSTITUTIONAL_RETURN_DATE, planDecemberBillingByFrequency } from '../utils/institutionalDecember2026';
 
 const input = { competence:'2026-12',category:'individual' as const,
   monthlyFee:350,contractedLessons:4,chargeableLessons:2,sourceId:'enrollment-1' };
@@ -29,3 +29,36 @@ assert.equal(calculateScheduledDecemberCharge({...input,classes:[
 ]}).finalPrice,87.5);
 assert.equal(calculateScheduledDecemberCharge({...input,classes:[]}).reason,'missing_schedule');
 assert.equal(simulate({...input,competence:'2027-01'}).applicable,false);
+
+const twoBeforeRecess = [
+  {id:'q1',date:'2026-12-02',status:'scheduled'},
+  {id:'q2',date:'2026-12-09',status:'scheduled'},
+  {id:'q3',date:'2026-12-16',status:'scheduled'},
+];
+const quinzenalFull = planDecemberBillingByFrequency({
+ competence:'2026-12',category:'individual',monthlyFee:280,
+ sourceId:'enrollment-quinzenal',frequency:'quinzenal',classes:twoBeforeRecess,
+});
+assert.equal(quinzenalFull.decision,'integral');
+assert.equal(quinzenalFull.preview.finalPrice,280);
+assert.equal(quinzenalFull.canFinalize,true);
+const quinzenalPending = planDecemberBillingByFrequency({
+ competence:'2026-12',category:'individual',monthlyFee:280,
+ sourceId:'enrollment-quinzenal',frequency:'quinzenal',classes:twoBeforeRecess.slice(0,1),
+});
+assert.equal(quinzenalPending.decision,'aguardando_reagendamento');
+assert.equal(quinzenalPending.pendingLessons,1);
+assert.equal(quinzenalPending.canFinalize,false);
+const semanal = planDecemberBillingByFrequency({
+ competence:'2026-12',category:'individual',monthlyFee:350,
+ sourceId:'enrollment-semanal',frequency:'semanal',
+ classes:[{date:'2026-12-03',status:'completed'},{date:'2026-12-10',status:'scheduled'}],
+});
+assert.equal(semanal.decision,'abatimento');
+assert.equal(semanal.preview.finalPrice,87.5);
+assert.equal(semanal.canFinalize,true);
+assert.equal(planDecemberBillingByFrequency({
+ competence:'2027-01',category:'individual',monthlyFee:350,
+ sourceId:'enrollment-semanal',frequency:'semanal',classes:twoBeforeRecess,
+}).canFinalize,false);
+console.log('OK quinzenal integral se duas aulas, bloqueio se faltar reposicao, semanal proporcional');
