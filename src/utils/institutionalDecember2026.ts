@@ -65,7 +65,8 @@ export function simulateInstitutionalDecemberProportion(
 }
 
 export const INSTITUTIONAL_RECESS_START = '2026-12-10';
-export const INSTITUTIONAL_RECESS_END = '2027-01-10';
+export const INSTITUTIONAL_RECESS_END = '2027-01-03';
+export const INSTITUTIONAL_RETURN_DATE = '2027-01-04';
 
 export type DecemberScheduledClass = {
   id?: string;
