@@ -2218,6 +2218,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     return { data: allRows, error: queryError };
   };
 
+  // Transações exigem paginação: o limite padrão do PostgREST é 1.000 linhas.
+  // Em falha, não publicar uma lista parcial como se estivesse completa.
+  const fetchAllTransactionsFromSupabase = async () => {
+    const pageSize = 500;
+    const allRows: Transaction[] = [];
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await supabase
+        .from('transactions')
+        .select('*')
+        .order('date', { ascending: true })
+        .order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (error) return { data: null, error };
+      if (!data) return { data: null, error: new Error('Consulta de transações sem resposta') };
+      allRows.push(...(data as Transaction[]));
+      if (data.length < pageSize) break;
+    }
+    const uniqueRows = Array.from(new Map(allRows.map(row => [row.id, row])).values());
+    return { data: uniqueRows, error: null };
+  };
+
   // Dedicated background synchronization to safely push pending local changes to Supabase
   const syncPendingClasses = async (): Promise<{ syncedCount: number; pendingCount: number }> => {
     if (isSavingRef.current) {
@@ -3310,7 +3331,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           supabase.from('students').select('*'),
           supabase.from('teachers').select('*'),
           fetchAllClassesFromSupabase(),
-          supabase.from('transactions').select('*'),
+          fetchAllTransactionsFromSupabase(),
           supabase.from('financial_plans').select('*'),
           supabase.from('choir_voice_types').select('*'),
           supabase.from('choir_registrations').select('*'),
@@ -3333,6 +3354,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           console.warn('One or more fetch requests had errors (this is normal if some tables are not yet queried or empty):', {
             studentsErr, teachersErr, classesErr, transactionsErr, plansErr, voiceErr, regErr, enrollmentsErr, rulesErr, groupsErr
           });
+        }
+
+        // Evitar reescrever o estado local com um extrato truncado.
+        if (transactionsErr || !transactions) {
+          console.error('Falha ao carregar o extrato completo; mantendo o estado anterior.', transactionsErr);
+          return;
         }
 
         let prospects: any[] = [];

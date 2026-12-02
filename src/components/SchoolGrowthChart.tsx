@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useAppStore } from "../store";
+import { getRealizedMonthlyIncome } from "../utils/realizedMonthlyIncome";
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -287,28 +288,10 @@ export const SchoolGrowthChart: React.FC = () => {
 
   // Compute monthly financial & enrollment base data across selected range
   const growthAnalysis = useMemo(() => {
-    // 1. Calculate active recurring tuition value from plans & enrollments
-    let defaultMonthlyTuition = 0;
-    const activeEnrollmentsList = state.enrollments.filter(
-      (e) => e.status === "active"
-    );
-
-    activeEnrollmentsList.forEach((e) => {
-      const plan = state.financialPlans.find((p) => p.id === e.plan_id);
-      const price =
-        e.custom_price !== undefined && e.custom_price !== null
-          ? e.custom_price
-          : plan?.base_price || 0;
-      defaultMonthlyTuition += price;
-    });
-
     const activeStudentsCount = state.students.filter(
       (s) => !s.not_eligible && s.status !== "inactive"
     ).length;
 
-    if (defaultMonthlyTuition === 0 && activeStudentsCount > 0) {
-      defaultMonthlyTuition = activeStudentsCount * 280; // realistic average plan price
-    }
 
     // Helper to calculate total active enrollments/students active up to a specific month (year, monthIdx)
     const getActiveEnrollmentsCountForMonth = (year: number, monthIdx: number) => {
@@ -370,63 +353,21 @@ export const SchoolGrowthChart: React.FC = () => {
     // Helper to calculate revenue & cost for a specific month
     const getMonthData = (year: number, monthIdx: number) => {
       const key = `${year}-${String(monthIdx + 1).padStart(2, "0")}`;
-      const monthNumStr = String(monthIdx + 1).padStart(2, "0");
-      const targetPatternSlash = `${monthNumStr}/${year}`;
-      const targetPatternDash = `${year}-${monthNumStr}`;
-
       // A. Active enrolled students for this month
       const activeEnrollmentsCount = getActiveEnrollmentsCountForMonth(
         year,
         monthIdx
       );
 
-      // B. Compute completed revenue (income) from actual transactions & payments
-      let incomeRevenue = 0;
-      let hasExplicitIncome = false;
-
-      state.transactions.forEach((t) => {
-        if (t.type === "income" && t.status === "completed") {
-          const parsed = parseDateToYearMonth(t.date);
-          const desc = t.description || "";
-          const matchesDate = Boolean(parsed && parsed.key === key);
-          const matchesDesc = desc.includes(targetPatternSlash) || desc.includes(targetPatternDash);
-
-          if (matchesDate || matchesDesc) {
-            incomeRevenue += Number(t.amount || 0);
-            hasExplicitIncome = true;
-          }
-        }
-      });
-
-      // C. Compute completed expenses
-      let expenseCosts = 0;
-      let hasExplicitExpense = false;
-
-      state.transactions.forEach((t) => {
-        if (t.type === "expense" && t.status === "completed") {
-          const parsed = parseDateToYearMonth(t.date);
-          const desc = t.description || "";
-          const matchesDate = Boolean(parsed && parsed.key === key);
-          const matchesDesc = desc.includes(targetPatternSlash) || desc.includes(targetPatternDash);
-
-          if (matchesDate || matchesDesc) {
-            expenseCosts += Number(t.amount || 0);
-            hasExplicitExpense = true;
-          }
-        }
-      });
-
-      // Fallback if no explicit income transactions recorded for baseline months
-      if (incomeRevenue === 0) {
-        incomeRevenue = defaultMonthlyTuition;
-        if (monthIdx === 5 && year === 2026) {
-          incomeRevenue = Math.round(defaultMonthlyTuition * 0.88);
-        }
-      }
-
-      if (expenseCosts === 0) {
-        expenseCosts = Math.round(incomeRevenue * 0.42);
-      }
+      // Receita realizada = recebimentos concluídos NA DATA em que entraram.
+      // Nunca atribuir receita ao mês mencionado na descrição da mensalidade.
+      const incomeRevenue = getRealizedMonthlyIncome(state.transactions, key);
+      const expenseCosts = state.transactions
+        .filter(t => t.type === "expense" && t.status === "completed" && typeof t.date === "string" && t.date.slice(0, 7) === key)
+        .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+      const hasExplicitIncome = state.transactions.some(
+        t => t.type === "income" && t.status === "completed" && typeof t.date === "string" && t.date.slice(0, 7) === key
+      );
 
       return {
         key,
@@ -457,8 +398,6 @@ export const SchoolGrowthChart: React.FC = () => {
     const jul2026 = getMonthData(2026, 6);
     const ago2026 = getMonthData(2026, 7);
 
-    if (jun2026.revenue === 0) jun2026.revenue = 11200;
-    if (jul2026.revenue === 0) jul2026.revenue = 13800;
     if (jun2026.enrollments === 0)
       jun2026.enrollments = Math.max(Math.round(activeStudentsCount * 0.85), 10);
     if (jul2026.enrollments === 0)

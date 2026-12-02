@@ -2,6 +2,7 @@ import React, { useState, useMemo } from "react";
 import { useAppStore, parseAttendance } from "../store";
 import { isEnrollmentActiveForMonth, isEnrollmentFinanciallyRelevantForMonth } from "../utils/dateUtils";
 import { resolveCompetenceBilling, ResolveBillingContext } from "../utils/competenceBillingResolver";
+import { getCompletedCompetenceIncome } from "../utils/historicalTeacherClosing";
 import * as XLSX from "xlsx";
 import {
   TrendingUp,
@@ -542,7 +543,9 @@ export const Finance: React.FC = () => {
       const targetPattern = `${monthStr}/${selectedYear}`;
       const processedEnrollmentPayments = new Set<string>();
       
-      state.transactions.filter(t => t.type === 'income' && t.status === 'completed' && t.description.includes(targetPattern)).forEach(t => {
+      // O fechamento histórico não pode depender do status atual da matrícula/aluno.
+      // A lista de transações é paginada no store para incluir todos os pagamentos.
+      getCompletedCompetenceIncome(state.transactions, selectedMonth, selectedYear).forEach(t => {
         // Try to find if it's an enrollment payment
         const match = t.description.match(/Mensalidade \| (.*?) \|/);
         if (match && match[1]) {
