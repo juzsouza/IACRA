@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { simulateInstitutionalDecemberProportion as simulate } from '../utils/institutionalDecember2026';
+import { simulateInstitutionalDecemberProportion as simulate, calculateScheduledDecemberCharge, INSTITUTIONAL_RECESS_END, INSTITUTIONAL_RETURN_DATE } from '../utils/institutionalDecember2026';
 
 const input = { competence:'2026-12',category:'individual' as const,
   monthlyFee:350,contractedLessons:4,chargeableLessons:2,sourceId:'enrollment-1' };
@@ -18,3 +18,14 @@ assert.equal(simulate({...input,competence:'2027-01'}).reason,'outside_december'
 assert.equal(simulate({...input,contractedLessons:0}).reason,'missing_schedule');
 assert.equal(simulate({...input,chargeableLessons:5}).reason,'missing_schedule');
 console.log('OK simulador isolado: individual, grupo, mensalidade quinzenal, coral separado e histórico protegido');
+
+assert.equal(INSTITUTIONAL_RECESS_END,'2027-01-03');
+assert.equal(INSTITUTIONAL_RETURN_DATE,'2027-01-04');
+assert.equal(calculateScheduledDecemberCharge({...input,classes:[
+ {date:'2026-12-03',status:'completed'},
+ {date:'2026-12-10',status:'scheduled'},
+ {date:'2026-12-17',status:'scheduled'},
+ {date:'2026-12-24',status:'scheduled'},
+]}).finalPrice,87.5);
+assert.equal(calculateScheduledDecemberCharge({...input,classes:[]}).reason,'missing_schedule');
+assert.equal(simulate({...input,competence:'2027-01'}).applicable,false);
