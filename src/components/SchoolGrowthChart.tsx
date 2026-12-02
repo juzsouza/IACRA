@@ -288,21 +288,6 @@ export const SchoolGrowthChart: React.FC = () => {
 
   // Compute monthly financial & enrollment base data across selected range
   const growthAnalysis = useMemo(() => {
-    // 1. Calculate active recurring tuition value from plans & enrollments
-    let defaultMonthlyTuition = 0;
-    const activeEnrollmentsList = state.enrollments.filter(
-      (e) => e.status === "active"
-    );
-
-    activeEnrollmentsList.forEach((e) => {
-      const plan = state.financialPlans.find((p) => p.id === e.plan_id);
-      const price =
-        e.custom_price !== undefined && e.custom_price !== null
-          ? e.custom_price
-          : plan?.base_price || 0;
-      defaultMonthlyTuition += price;
-    });
-
     const activeStudentsCount = state.students.filter(
       (s) => !s.not_eligible && s.status !== "inactive"
     ).length;
