@@ -1,0 +1,21 @@
+name: Validar grafico receita novembro 2026
+on:
+  push:
+    branches: [iacra-corrigir-grafico-receita-nov2026-20261202]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx tsx src/tests/school_growth_revenue_2026.test.ts
+      - run: npm run lint
+      - run: npm run build
