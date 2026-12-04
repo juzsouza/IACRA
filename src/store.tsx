@@ -4378,28 +4378,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     };
 
+    // Recarregamentos gerais são caros: várias tabelas inteiras são consultadas.
+    // Limitar atualizações automáticas enquanto os módulos ganham consultas próprias.
+    const FULL_REFRESH_INTERVAL_MS = 10 * 60 * 1000;
+    let lastFullRefreshAt = Date.now();
+
     fetchFromSupabase(true);
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session && active && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
+      // Renovar o token não exige baixar novamente todos os dados da escola.
+      // A validação do perfil/permissões ocorre no listener de autenticação acima.
+      if (session && active && event === 'SIGNED_IN') {
+        lastFullRefreshAt = Date.now();
         fetchFromSupabase(true);
       }
     });
 
     const intervalId = setInterval(() => {
       if (active && !isSavingRef.current && !isFetchingRef.current && !document.hidden) {
+        lastFullRefreshAt = Date.now();
         fetchFromSupabase();
       }
-    }, 60000);
+    }, FULL_REFRESH_INTERVAL_MS);
 
-    let lastFocusFetchTime = 0;
     const handleFocus = () => {
       const now = Date.now();
       if (active) {
+        // Permissões continuam sendo revalidadas ao retornar à aba.
         void reloadCurrentUserProfile(undefined, { silent: true });
       }
-      if (active && !isSavingRef.current && !isFetchingRef.current && (now - lastFocusFetchTime > 30000)) {
-        lastFocusFetchTime = now;
+      // Evita baixar o cadastro inteiro a cada alternância de janela.
+      if (active && !isSavingRef.current && !isFetchingRef.current &&
+          now - lastFullRefreshAt >= FULL_REFRESH_INTERVAL_MS) {
+        lastFullRefreshAt = now;
         fetchFromSupabase();
       }
     };
