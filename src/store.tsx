@@ -3303,11 +3303,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         return;
       }
 
-      // Concurrency guard: prioritize saving operations and avoid overlapping fetches
-      if (!force) {
-        if (isSavingRef.current || isFetchingRef.current) return;
-        if (Date.now() - lastSaveTimestampRef.current < 4000) return;
-      }
+      // Nunca executar dois carregamentos completos simultâneos, mesmo quando
+      // o login solicitar uma atualização forçada. Isso reduz requisições
+      // duplicadas sem interromper a gravação de aulas ou pagamentos.
+      if (isSavingRef.current || isFetchingRef.current) return;
+      if (!force && Date.now() - lastSaveTimestampRef.current < 4000) return;
 
       isFetchingRef.current = true;
       const fetchId = ++currentFetchIdRef.current;
