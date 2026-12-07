@@ -18,6 +18,7 @@ for(const value of ['', 'DOCUMENTO DE TESTE — SEM VALIDADE CONTRATUAL', 'Dados
 }
 const app=read('../App.tsx');
 const admin=read('../views/DigitalEnrollmentAdmin.tsx');
+const editor=read('../components/RichTermEditor.tsx');
 const publicForm=read('../views/PublicEnrollment.tsx');
 const rooms=read('../views/RoomsAdmin.tsx');
 const navigation=read('../utils/navigation.ts');
@@ -44,7 +45,9 @@ assert.match(navigation,/digital_enrollment: \["super_admin", "admin"\]/);
 assert.match(layout,/iacraFeaturesEnabled\(\)/);
 assert.match(admin,/validTermForIssue\(term\)/);
 assert.match(admin,/setTerm/);
-assert.match(admin,/toggleBoldSelection/);
+assert.match(admin,/<RichTermEditor value=\{term.body\}/);
+assert.match(editor,/toolbarButton\('Negrito','bold'/);
+assert.match(editor,/contentEditable=\{!disabled\}/);
 assert.match(admin,/value=\{term.body\}/);
 assert.doesNotMatch(admin,/Termo e histórico da matrícula \(DEV\)/);
 assert.match(publicForm,/name:'',email:'',phone:'',cpf:''/);
