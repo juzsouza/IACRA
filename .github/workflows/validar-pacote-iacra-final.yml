@@ -7,6 +7,14 @@ on:
   pull_request:
     branches:
       - main
+    paths:
+      - 'src/services/digitalEnrollment.ts'
+      - 'src/views/DigitalEnrollmentAdmin.tsx'
+      - 'src/views/PublicEnrollment.tsx'
+      - 'src/views/RoomsAdmin.tsx'
+      - 'src/utils/enrollmentTermModels.ts'
+      - 'src/tests/iacra_full_release_contracts.test.ts'
+      - 'docs/revisao-producao/**'
   workflow_dispatch:
 
 permissions:
