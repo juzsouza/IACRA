@@ -106,8 +106,7 @@ export const Login: React.FC = () => {
             </div>
           )}
           {/* MODE: LOGIN */}
-          (
-            <form className="space-y-6" onSubmit={handleAuth}>
+          <form className="space-y-6" onSubmit={handleAuth}>
               <div>
                 <label className="block text-sm font-medium text-zinc-700">
                   Email
