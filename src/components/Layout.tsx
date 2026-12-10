@@ -315,6 +315,17 @@ export const Layout: React.FC<LayoutProps> = ({
             {children}
           </motion.div>
         </div>
+        <footer className="border-t border-zinc-200 bg-white px-4 py-3 text-center text-xs text-zinc-500 print:hidden">
+          Desenvolvido por{" "}
+          <a
+            href="https://hostware.com.br/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-indigo-600 hover:text-indigo-800 hover:underline"
+          >
+            Hostware Tecnologia e Soluções Digitais
+          </a>
+        </footer>
       </main>
     </div>
   );
