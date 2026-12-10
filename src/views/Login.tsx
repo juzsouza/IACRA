@@ -172,6 +172,17 @@ export const Login: React.FC = () => {
           
         </div>
       </div>
+      <footer className="mt-8 text-center text-xs text-zinc-500">
+        Desenvolvido por{" "}
+        <a
+          href="https://hostware.com.br/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-indigo-600 hover:text-indigo-800 hover:underline"
+        >
+          Hostware Tecnologia e Soluções Digitais
+        </a>
+      </footer>
     </div>
   );
 };
