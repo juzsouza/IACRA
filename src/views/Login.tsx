@@ -105,15 +105,8 @@ export const Login: React.FC = () => {
               <p>{error}</p>
             </div>
           )}
-          {success && (
-            <div className="mb-6 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl text-sm flex items-start gap-2.5">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-              <p>{success}</p>
-            </div>
-          )}
-
           {/* MODE: LOGIN */}
-          {mode === 'login' && (
+          (
             <form className="space-y-6" onSubmit={handleAuth}>
               <div>
                 <label className="block text-sm font-medium text-zinc-700">
@@ -176,8 +169,7 @@ export const Login: React.FC = () => {
                 </div>
               </div>
             </form>
-          )}
-
+          
         </div>
       </div>
     </div>
