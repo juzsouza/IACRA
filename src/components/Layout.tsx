@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Users,
   GraduationCap,
@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   Share2,
+  ChevronDown,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { motion, AnimatePresence } from "motion/react";
@@ -77,6 +78,29 @@ export const Layout: React.FC<LayoutProps> = ({
       (item.id !== 'rooms_admin' || featurePermissions.rooms.view))
     : [];
 
+  const menuGroups = [
+    { id: "students", label: "Alunos e Matrículas", itemIds: ["prospects", "students", "enrollments", "digital_enrollment", "not_eligible"] },
+    { id: "academic", label: "Gestão Acadêmica", itemIds: ["classes", "teachers", "groups", "rooms_admin", "makeups", "class_reports", "choir"] },
+    { id: "finance", label: "Financeiro", itemIds: ["finance", "payments", "financial_plans", "discount_rules"] },
+    { id: "admin", label: "Administração", itemIds: ["affiliates", "profiles", "permissions_manager"] },
+  ].map((group) => ({
+    ...group,
+    items: navItems.filter((item) => group.itemIds.includes(item.id)),
+  })).filter((group) => group.items.length > 0);
+
+  const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
+
+  useEffect(() => {
+    const activeGroup = menuGroups.find((group) =>
+      group.items.some((item) => item.id === currentView)
+    );
+    if (activeGroup) {
+      setExpandedGroups((current) =>
+        current.includes(activeGroup.id) ? current : [...current, activeGroup.id]
+      );
+    }
+  }, [currentView]);
+
   return (
     <div className="min-h-screen bg-zinc-50 flex text-zinc-900 font-sans">
       {/* Mobile sidebar backdrop */}
@@ -118,29 +142,91 @@ export const Layout: React.FC<LayoutProps> = ({
               <p>Perfil de usuário não localizado ou sem nível de acesso configurado. Entre em contato com a coordenação.</p>
             </div>
           ) : (
-            navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = currentView === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    onViewChange(item.id);
-                    setSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center text-left px-3 py-2.5 text-sm font-medium rounded-xl transition-colors ${
-                    isActive
-                      ? "bg-indigo-50 text-indigo-700"
-                      : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
-                  }`}
-                >
-                  <Icon
-                    className={`w-5 h-5 mr-3 ${isActive ? "text-indigo-600" : "text-zinc-400"}`}
-                  />
-                  {item.label}
-                </button>
-              );
-            })
+            <>
+              {navItems.filter((item) => item.id === "dashboard").map((item) => {
+                const Icon = item.icon;
+                const isActive = currentView === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      onViewChange(item.id);
+                      setSidebarOpen(false);
+                    }}
+                    className={`w-full flex items-center text-left px-3 py-2.5 text-sm font-medium rounded-xl transition-colors ${
+                      isActive
+                        ? "bg-indigo-50 text-indigo-700"
+                        : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                    }`}
+                  >
+                    <Icon className={`w-5 h-5 mr-3 ${isActive ? "text-indigo-600" : "text-zinc-400"}`} />
+                    {item.label}
+                  </button>
+                );
+              })}
+
+              {menuGroups.map((group) => {
+                const isExpanded = expandedGroups.includes(group.id);
+                const hasActiveItem = group.items.some((item) => item.id === currentView);
+                return (
+                  <div key={group.id} className="space-y-1">
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      onClick={() => setExpandedGroups((current) =>
+                        isExpanded
+                          ? current.filter((id) => id !== group.id)
+                          : [...current, group.id]
+                      )}
+                      className={`w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-semibold rounded-xl transition-colors ${
+                        hasActiveItem
+                          ? "bg-indigo-50 text-indigo-700"
+                          : "text-zinc-700 hover:bg-zinc-50"
+                      }`}
+                    >
+                      <span>{group.label}</span>
+                      <ChevronDown className={`w-4 h-4 text-zinc-400 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
+                    </button>
+
+                    <AnimatePresence initial={false}>
+                      {isExpanded && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.18 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="ml-3 pl-3 border-l border-zinc-200 space-y-1">
+                            {group.items.map((item) => {
+                              const Icon = item.icon;
+                              const isActive = currentView === item.id;
+                              return (
+                                <button
+                                  key={item.id}
+                                  onClick={() => {
+                                    onViewChange(item.id);
+                                    setSidebarOpen(false);
+                                  }}
+                                  className={`w-full flex items-center text-left px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                                    isActive
+                                      ? "bg-indigo-50 text-indigo-700"
+                                      : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                                  }`}
+                                >
+                                  <Icon className={`w-4 h-4 mr-3 flex-shrink-0 ${isActive ? "text-indigo-600" : "text-zinc-400"}`} />
+                                  {item.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
+            </>
           )}
         </nav>
 
