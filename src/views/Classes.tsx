@@ -640,6 +640,8 @@ Te esperamos!`;
 
   const isSuperAdmin = currentUserProfile?.role === "super_admin" || currentUserProfile?.role === "superadmin";
 
+  const [isEvasionAlertsOpen, setIsEvasionAlertsOpen] = useState(false);
+
   const [formData, setFormData] = useState({
     title: "",
     teacher_id: "",
@@ -1512,12 +1514,22 @@ Te esperamos!`;
           {/* Alunos em Alerta de Evasão (3+ Faltas Consecutivas) */}
           {evasionAlertStudents.length > 0 && (
         <div className="bg-rose-50 border border-rose-200/80 rounded-2xl p-5 space-y-3 shadow-sm shadow-rose-100/50">
-          <div className="flex items-center space-x-2 text-rose-800">
-            <AlertCircle className="w-5 h-5" />
-            <h2 className="text-sm font-bold uppercase tracking-wider">
-              Alunos em Alerta de Evasão ({evasionAlertStudents.length})
-            </h2>
-          </div>
+          <button
+            type="button"
+            onClick={() => setIsEvasionAlertsOpen((open) => !open)}
+            aria-expanded={isEvasionAlertsOpen}
+            className="w-full flex items-center justify-between gap-3 text-left"
+          >
+            <span className="flex items-center gap-2 text-rose-800">
+              <AlertCircle className="w-5 h-5 shrink-0" />
+              <span className="text-sm font-bold uppercase tracking-wider">
+                Alunos em Alerta de Evasão ({evasionAlertStudents.length})
+              </span>
+            </span>
+            <ChevronDown className={`w-5 h-5 text-rose-700 shrink-0 transition-transform ${isEvasionAlertsOpen ? "rotate-180" : ""}`} />
+          </button>
+          {isEvasionAlertsOpen && (
+            <>
           <p className="text-xs text-rose-700 font-medium">
             Os alunos abaixo possuem 3 ou mais faltas consecutivas em aulas concluídas. Favor entrar em contato para saber o porquê não estão comparecendo.
           </p>
@@ -1571,6 +1583,8 @@ Te esperamos!`;
               );
             })}
           </div>
+            </>
+          )}
         </div>
       )}
 
