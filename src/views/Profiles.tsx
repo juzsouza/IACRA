@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { createUuid } from "../utils/uuid";
 import { Plus, Search, Edit2, Trash2, X, Shield, User, GraduationCap, Eye, EyeOff, Copy, Check, Database, CheckCircle2, ChevronDown, ChevronUp, Lock, Unlock, UserCheck, UserX, AlertTriangle, AlertCircle } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { useAppStore, UserProfile } from "../store";
@@ -122,7 +123,7 @@ export const Profiles: React.FC = () => {
       const cleanEmail = formData.email.trim().toLowerCase();
       const existingProfile = state.profiles.find(p => (p.email || "").trim().toLowerCase() === cleanEmail);
       const payload: UserProfile = {
-        id: editingProfile ? editingProfile.id : (existingProfile ? existingProfile.id : crypto.randomUUID()),
+        id: editingProfile ? editingProfile.id : (existingProfile ? existingProfile.id : createUuid()),
         email: cleanEmail,
         role: formData.role,
         teacher_id: formData.role === "teacher" && formData.teacher_id ? formData.teacher_id : undefined,
