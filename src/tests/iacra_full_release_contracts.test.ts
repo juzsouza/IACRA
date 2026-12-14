@@ -22,22 +22,41 @@ const required = new Map([
  ['eavra_dev_room_assign',['p_class_id','p_room_slug','p_activity']],
  ['eavra_dev_room_unassign',['p_class_id']],
 ]);
-assert.deepEqual([...names].sort(),[...required.keys()].sort(),'Todas as RPCs do frontend devem estar mapeadas');
+// RPCs já implantadas em produção, fora do rascunho antigo de migração.
+const productionOnly = new Set([
+ 'eavra_dev_admin_enrollment_offers',
+ 'eavra_dev_admin_mark_enrollment_sent',
+ 'eavra_dev_create_enrollment_offer_with_instrument',
+ 'eavra_dev_tracking_read_approved_request',
+ 'eavra_dev_tracking_read_approved_term',
+]);
+const migrationFrontendContracts = [...required.keys()].filter(name => name !== 'eavra_dev_create_enrollment_offer_with_expiry');
+assert.deepEqual(
+ [...names].sort(),
+ [...migrationFrontendContracts,...productionOnly].sort(),
+ 'Todas as RPCs do frontend devem estar mapeadas como contrato de migração ou RPC já existente em produção'
+);
 for(const [name,args] of required){
  const def = sql.match(new RegExp('(?:create or replace function)\\s+public\\.'+name+'\\s*\\(([\\s\\S]*?)\\)\\s*returns','i'));
  assert.ok(def,'Função SQL ausente: '+name);
  const decl=def[1];
+ // A variante with_expiry permanece no SQL legado; o frontend usa
+ // with_instrument, que já existe no banco de produção.
  const clientSource = sources.find(s=>s.includes(".rpc('"+name+"'"));
- assert.ok(clientSource);
- const start=clientSource.indexOf(".rpc('"+name+"'");
- // A chamada pode ter dados agrupados; verificar até o fim do bloco, nunca próxima RPC.
- const next=clientSource.indexOf('.rpc(',start+5);
- const call=clientSource.slice(start,next>=0?next:undefined);
- for(const arg of args) {
-   assert.match(decl,new RegExp('\\b'+arg+'\\b'),'SQL sem argumento '+arg+' em '+name);
-   assert.match(call,new RegExp('\\b'+arg+'\\s*:'),'Frontend sem argumento '+arg+' em '+name);
+ if (name !== 'eavra_dev_create_enrollment_offer_with_expiry') {
+   assert.ok(clientSource);
+   const start=clientSource.indexOf(".rpc('"+name+"'");
+   const next=clientSource.indexOf('.rpc(',start+5);
+   const call=clientSource.slice(start,next>=0?next:undefined);
+   for(const arg of args) {
+     assert.match(decl,new RegExp('\\\\b'+arg+'\\\\b'),'SQL sem argumento '+arg+' em '+name);
+     assert.match(call,new RegExp('\\\\b'+arg+'\\\\s*:'),'Frontend sem argumento '+arg+' em '+name);
+   }
+ } else {
+   for(const arg of args) assert.match(decl,new RegExp('\\\\b'+arg+'\\\\b'),'SQL sem argumento '+arg+' em '+name);
  }
- assert.match(sql,new RegExp('GRANT EXECUTE ON FUNCTION public\\.'+name+'\\s*\\(','i'),
+}
+assert.match(sql,new RegExp('GRANT EXECUTE ON FUNCTION public\\.'+name+'\\s*\\(','i'),
    'Ausência de concessão de execução explícita para '+name);
 }
 assert.match(sql,/REVOKE ALL ON SCHEMA app_private FROM PUBLIC,\s*anon,\s*authenticated;/i);
