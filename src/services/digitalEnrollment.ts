@@ -1,9 +1,12 @@
 import { supabase } from '../lib/supabase';
 import { validTermForIssue,type TermModelId,type TermDraft } from '../utils/enrollmentTermModels';
-import { iacraFeaturesEnabled } from '../lib/iacraFeatureGate';
+import { iacraFeaturesEnabled, iacraTrackingEnabled } from '../lib/iacraFeatureGate';
 
 function requireFeature() {
   if (!iacraFeaturesEnabled()) throw new Error('Matrícula digital não ativada para produção.');
+}
+function requireTrackingFeature() {
+  if (!iacraTrackingEnabled()) throw new Error('Acompanhamento de Termos indisponível neste ambiente.');
 }
 export type DigitalOffer = {
  model_id:TermModelId; teacher_name:string; plan_name:string; group_name:string|null;
@@ -109,27 +112,27 @@ export type DigitalOfferTracking = {
  rejection_reason?:string|null;
 };
 export async function readTrackingApprovedTerm(id:string):Promise<DigitalTermAudit>{
- requireFeature();
+ requireTrackingFeature();
  const {data,error}=await supabase.rpc('eavra_dev_tracking_read_approved_term',{p_submission_id:id});
  if(error)throw error;
  if(!data||data.status!=='approved'||!data.enrollment_id||!data.student_id)throw new Error('Termo aprovado não encontrado.');
  return data as DigitalTermAudit;
 }
 export async function readTrackingApprovedRequest(id:string):Promise<DigitalRequest>{
- requireFeature();
+ requireTrackingFeature();
  const {data,error}=await supabase.rpc('eavra_dev_tracking_read_approved_request',{p_submission_id:id});
  if(error)throw error;
  if(!data?.id||data.status!=='approved'||!data?.enrollment_id||!data?.student_id)throw new Error('Confirmação não encontrada.');
  return data as DigitalRequest;
 }
 export async function readDigitalOfferTracking():Promise<DigitalOfferTracking[]>{
- requireFeature();
+ requireTrackingFeature();
  const {data,error}=await supabase.rpc('eavra_dev_admin_enrollment_offers');
  if(error)throw error;
  return (data||[]) as DigitalOfferTracking[];
 }
 export async function markDigitalOfferSent(id:string,label:string):Promise<void>{
- requireFeature();
+ requireTrackingFeature();
  const {data,error}=await supabase.rpc('eavra_dev_admin_mark_enrollment_sent',{p_offer_id:id,p_recipient_label:label.trim()||null});
  if(error)throw error;
  if(!data?.updated)throw new Error('Não foi possível registrar o envio.');
