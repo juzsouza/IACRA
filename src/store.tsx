@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "./lib/supabase";
 import { safeGetStorageItem, safeSetJsonStorageItem } from "./utils/safeStorage";
+import { createUuid } from "./utils/uuid";
 import { createClient } from "@supabase/supabase-js";
 import { normalizePhoneNumber, PhoneNormalizationResult } from "./utils/phone";
 import { calculateRaphaelClassCreditValue } from "./utils/raphaelBillingSimulation";
@@ -970,7 +971,7 @@ type AppContextType = {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-const generateId = () => crypto.randomUUID();
+const generateId = () => createUuid();
 
 export const parseAttendance = (att: any): ChoirAttendanceRecord[] => {
   if (Array.isArray(att)) return att;
@@ -7588,7 +7589,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     }
 
     // 4. Gerar ID compatível com o projeto
-    const id = input.id || crypto.randomUUID();
+    const id = input.id || createUuid();
     const createdAt = new Date().toISOString();
 
     const newRecord: CompetenceBilling = {
