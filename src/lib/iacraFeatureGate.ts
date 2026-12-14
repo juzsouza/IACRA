@@ -23,7 +23,7 @@ export function checkIacraFeatureEnvironment(config: IacraFeatureEnvironment): b
  */
 export function checkIacraTrackingEnvironment(config: Pick<IacraFeatureEnvironment, 'supabaseUrl' | 'approvedProjectRef'>): boolean {
   return config.approvedProjectRef === IACRA_PRODUCTION_REF
-    && config.supabaseUrl?.replace(/\\/$/, '') === IACRA_PRODUCTION_URL;
+    && config.supabaseUrl?.replace(/\/$/, '') === IACRA_PRODUCTION_URL;
 }
 
 export function iacraTrackingEnabled(): boolean {
