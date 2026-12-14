@@ -1225,7 +1225,7 @@ export const Payments: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsHistoricalRegularizationModalOpen(true)}
-              className="inline-flex items-center px-3.5 py-2 border border-amber-300 text-xs font-bold rounded-xl text-amber-900 bg-amber-50 hover:bg-amber-100 shadow-xs transition-colors gap-1.5"
+              className="inline-flex items-center px-3.5 py-2 border border-amber-300 text-xs font-bold rounded-xl text-amber-900 bg-amber-50 hover:bg-amber-100 shadow-sm transition-colors gap-1.5"
               title="Regularização Histórica Assistida para competências antigas sem snapshot"
             >
               <History className="w-4 h-4 text-amber-700" />
@@ -1235,7 +1235,7 @@ export const Payments: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsStage5TestsModalOpen(true)}
-            className="inline-flex items-center px-3.5 py-2 border border-purple-300 text-xs font-bold rounded-xl text-purple-900 bg-purple-100 hover:bg-purple-200 shadow-xs transition-colors gap-1.5"
+            className="inline-flex items-center px-3.5 py-2 border border-purple-300 text-xs font-bold rounded-xl text-purple-900 bg-purple-100 hover:bg-purple-200 shadow-sm transition-colors gap-1.5"
             title="Validação Oficial Etapa 5 — Testes Canônicos do Faturamento Real e Isolamento de Créditos (30 Testes)"
           >
             <ShieldCheck className="w-4 h-4 text-purple-700" />
@@ -1244,7 +1244,7 @@ export const Payments: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsCreditsModalOpen(true)}
-            className="inline-flex items-center px-3.5 py-2 border border-emerald-300 text-xs font-semibold rounded-xl text-emerald-800 bg-emerald-50 hover:bg-emerald-100 shadow-xs transition-colors gap-1.5"
+            className="inline-flex items-center px-3.5 py-2 border border-emerald-300 text-xs font-semibold rounded-xl text-emerald-800 bg-emerald-50 hover:bg-emerald-100 shadow-sm transition-colors gap-1.5"
             title="Conferir créditos gerados por cancelamento do professor Raphael"
           >
             <CreditCard className="w-4 h-4 text-emerald-600" />
@@ -1253,7 +1253,7 @@ export const Payments: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsSimulatorModalOpen(true)}
-            className="inline-flex items-center px-3.5 py-2 border border-purple-200 text-xs font-semibold rounded-xl text-purple-700 bg-purple-50 hover:bg-purple-100 shadow-xs transition-colors gap-1.5"
+            className="inline-flex items-center px-3.5 py-2 border border-purple-200 text-xs font-semibold rounded-xl text-purple-700 bg-purple-50 hover:bg-purple-100 shadow-sm transition-colors gap-1.5"
             title="Abrir o simulador do motor de faturamento para conferência"
           >
             <Sparkles className="w-4 h-4 text-purple-600" />
@@ -1609,7 +1609,7 @@ export const Payments: React.FC = () => {
                                       defaultDescription: `Mensalidade Grupo | ${item.id} | ${paidGi?.monthStr || selectedMonth.toString().padStart(2, '0')}/${paidGi?.yearStr || selectedYear} | ${item.name}`
                                     });
                                   }}
-                                  className="inline-flex items-center px-3 py-1.5 border border-indigo-200 text-xs font-semibold rounded-lg text-indigo-700 bg-indigo-50 hover:bg-indigo-100 shadow-xs transition-colors"
+                                  className="inline-flex items-center px-3 py-1.5 border border-indigo-200 text-xs font-semibold rounded-lg text-indigo-700 bg-indigo-50 hover:bg-indigo-100 shadow-sm transition-colors"
                                 >
                                   <Pencil className="w-3.5 h-3.5 mr-1 text-indigo-600" />
                                   Corrigir Valor
@@ -2013,7 +2013,7 @@ export const Payments: React.FC = () => {
                                     });
                                   }
                                 }}
-                                className="inline-flex items-center px-3 py-1.5 border border-indigo-200 text-xs font-semibold rounded-lg text-indigo-700 bg-indigo-50 hover:bg-indigo-100 shadow-xs transition-colors"
+                                className="inline-flex items-center px-3 py-1.5 border border-indigo-200 text-xs font-semibold rounded-lg text-indigo-700 bg-indigo-50 hover:bg-indigo-100 shadow-sm transition-colors"
                               >
                                 <Pencil className="w-3.5 h-3.5 mr-1 text-indigo-600" />
                                 Corrigir Valor
