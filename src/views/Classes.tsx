@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useAppStore, ClassSession, parsePackedReport } from "../store";
+import { safeGetStorageItem, safeSetJsonStorageItem, safeRemoveStorageItem } from "../utils/safeStorage";
 import { isEnrollmentActiveOnDate, formatLocalDate } from "../utils/dateUtils";
 import { getWhatsAppPhoneDetails, WhatsAppPhoneDetails } from "../utils/phone";
 import { VocalRoutineModal } from "../components/VocalRoutineModal";
@@ -473,7 +474,7 @@ Te esperamos!`;
   }), [DEFAULT_REMINDER_TEMPLATE]);
 
   const loadReminderSettingsFromStorage = React.useCallback(() => {
-    const saved = localStorage.getItem("reminder_settings");
+    const saved = safeGetStorageItem("reminder_settings");
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -501,11 +502,11 @@ Te esperamos!`;
 
   const saveReminderSettings = React.useCallback((newSettings: { enabled: boolean; advance_days: number; template: string }) => {
     setReminderSettings(newSettings);
-    localStorage.setItem("reminder_settings", JSON.stringify(newSettings));
+    safeSetJsonStorageItem("reminder_settings", newSettings);
   }, []);
 
   const [reminderLogs, setReminderLogs] = useState<any[]>(() => {
-    const saved = localStorage.getItem("reminder_logs");
+    const saved = safeGetStorageItem("reminder_logs");
     if (saved) {
       try {
         return JSON.parse(saved);
@@ -557,7 +558,7 @@ Te esperamos!`;
 
     if (targetClasses.length === 0) return;
 
-    const sentKeysSaved = localStorage.getItem("sent_automatic_reminder_keys");
+    const sentKeysSaved = safeGetStorageItem("sent_automatic_reminder_keys");
     let sentKeys: string[] = [];
     if (sentKeysSaved) {
       try {
@@ -615,10 +616,10 @@ Te esperamos!`;
     if (newLogs.length > 0) {
       const updatedLogs = [...newLogs, ...reminderLogs];
       setReminderLogs(updatedLogs);
-      localStorage.setItem("reminder_logs", JSON.stringify(updatedLogs));
+      safeSetJsonStorageItem("reminder_logs", updatedLogs);
 
       const updatedSentKeys = [...sentKeys, ...newSentKeys];
-      localStorage.setItem("sent_automatic_reminder_keys", JSON.stringify(updatedSentKeys));
+      safeSetJsonStorageItem("sent_automatic_reminder_keys", updatedSentKeys);
 
       if (sentCount > 0) {
         setShowReminderNotification(
@@ -3329,7 +3330,7 @@ Te esperamos!`;
                           onClick={() => {
                             if (window.confirm("Deseja realmente limpar todo o histórico de envios?")) {
                               setReminderLogs([]);
-                              localStorage.removeItem("reminder_logs");
+                              safeRemoveStorageItem("reminder_logs");
                             }
                           }}
                           className="text-xs text-rose-600 hover:text-rose-700 font-bold transition-colors"
