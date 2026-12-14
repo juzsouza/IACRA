@@ -289,7 +289,7 @@ export const Teachers: React.FC = () => {
         {/* Área de listagem com rolagem vertical interna e cabeçalho fixo (sticky) */}
         <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-270px)] min-h-[420px] relative">
           <table className="min-w-full divide-y divide-zinc-200 border-separate border-spacing-0">
-            <thead className="bg-zinc-50 sticky top-0 z-10 shadow-xs">
+            <thead className="bg-zinc-50 sticky top-0 z-10 shadow-sm">
               <tr>
                 <th
                   scope="col"
