@@ -9,7 +9,7 @@ const app = readFileSync(new URL('../App.tsx',import.meta.url),'utf8');
 const model = readFileSync(new URL('../utils/enrollmentTermModels.ts',import.meta.url),'utf8');
 const sources = [service,rooms];
 
-const names = new Set(sources.flatMap(s => [...s.matchAll(/\.rpc\(\s*['"]([a-z_]+)['"]/g)].map(x=>x[1])));
+const names = new Set(sources.flatMap(s => [...s.matchAll(/\\.rpc\\(\\s*['"]([a-z_]+)['"]/g)].map(x=>x[1])));
 const required = new Map([
  ['eavra_dev_create_enrollment_offer_with_expiry',['p_model_id','p_teacher_id','p_plan_id','p_group_id','p_start_date','p_enrollment_date','p_due_day','p_monthly_amount','p_term_title','p_term_body','p_expires_on']],
  ['eavra_dev_get_enrollment_offer',['p_token']],
@@ -37,13 +37,13 @@ assert.deepEqual(
  'Todas as RPCs do frontend devem estar mapeadas como contrato de migração ou RPC já existente em produção'
 );
 for(const [name,args] of required){
- const def = sql.match(new RegExp('(?:create or replace function)\\s+public\\.'+name+'\\s*\\(([\\s\\S]*?)\\)\\s*returns','i'));
+ const def = sql.match(new RegExp('(?:create or replace function)\\\\s+public\\\\.'+name+'\\\\s*\\\\(([\\\\s\\\\S]*?)\\\\)\\\\s*returns','i'));
  assert.ok(def,'Função SQL ausente: '+name);
  const decl=def[1];
  // A variante with_expiry permanece no SQL legado; o frontend usa
  // with_instrument, que já existe no banco de produção.
- const clientSource = sources.find(s=>s.includes(".rpc('"+name+"'"));
  if (name !== 'eavra_dev_create_enrollment_offer_with_expiry') {
+   const clientSource = sources.find(s=>s.includes(".rpc('"+name+"'"));
    assert.ok(clientSource);
    const start=clientSource.indexOf(".rpc('"+name+"'");
    const next=clientSource.indexOf('.rpc(',start+5);
@@ -55,16 +55,15 @@ for(const [name,args] of required){
  } else {
    for(const arg of args) assert.match(decl,new RegExp('\\\\b'+arg+'\\\\b'),'SQL sem argumento '+arg+' em '+name);
  }
-}
-assert.match(sql,new RegExp('GRANT EXECUTE ON FUNCTION public\\.'+name+'\\s*\\(','i'),
+ assert.match(sql,new RegExp('GRANT EXECUTE ON FUNCTION public\\\\.'+name+'\\\\s*\\\\(','i'),
    'Ausência de concessão de execução explícita para '+name);
 }
-assert.match(sql,/REVOKE ALL ON SCHEMA app_private FROM PUBLIC,\s*anon,\s*authenticated;/i);
-assert.match(sql,/teacher_id uuid not null references public\.teachers\(id\)/i);
-assert.match(sql,/student_id uuid primary key references public\.students\(id\)/i);
-assert.match(sql,/min\(id::text\)::uuid/i);
-assert.doesNotMatch(sql,/\b(?:delete from|truncate)\s+public\.(?:students|enrollments|transactions|competence_billings)\b/i);
-assert.match(app,/iacraFeaturesEnabled\(\)\s*\?\s*<PublicEnrollment/);
-assert.match(app,/currentUserProfile\?\.role === "super_admin"/);
+assert.match(sql,/REVOKE ALL ON SCHEMA app_private FROM PUBLIC,\\s*anon,\\s*authenticated;/i);
+assert.match(sql,/teacher_id uuid not null references public\\.teachers\\(id\\)/i);
+assert.match(sql,/student_id uuid primary key references public\\.students\\(id\\)/i);
+assert.match(sql,/min\\(id::text\\)::uuid/i);
+assert.doesNotMatch(sql,/\\b(?:delete from|truncate)\\s+public\\.(?:students|enrollments|transactions|competence_billings)\\b/i);
+assert.match(app,/iacraFeaturesEnabled\\(\\)\\s*\\?\\s*<PublicEnrollment/);
+assert.match(app,/currentUserProfile\\?\\.role === "super_admin"/);
 assert.match(model,/validTermForIssue/);
-console.log('PASS: 10 contratos RPC, argumentos, permissões, isolamento das tabelas e gate de produção compatíveis.');
+console.log('PASS: contratos RPC, argumentos, permissões, isolamento das tabelas e gate de produção compatíveis.');
