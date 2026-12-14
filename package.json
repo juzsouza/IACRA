@@ -30,7 +30,8 @@
     "test:batch-sync": "tsx src/tests/google_calendar_batch_sync_errors.test.ts",
     "test:batch-chunking": "tsx src/tests/google_calendar_batch_chunking.test.ts",
     "test:pix": "tsx src/tests/teacher_pix_key.test.ts",
-    "test:storage": "tsx src/tests/safe_storage.test.ts"
+    "test:storage": "tsx src/tests/safe_storage.test.ts",
+    "test:uuid": "tsx src/tests/uuid.test.ts"
   },
   "dependencies": {
     "@google/genai": "^1.29.0",
