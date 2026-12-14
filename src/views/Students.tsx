@@ -133,7 +133,7 @@ export const Students: React.FC = () => {
         ...classStudentIds
       ]);
 
-      return state.students.filter(s => allMyStudentIds.has(s.id));
+      return state.students.filter(s => allMyStudentIds.has(s.id) && s.status === "active" && !s.not_eligible);
     }
     return state.students;
   }, [state.students, state.enrollments, state.classes, state.groups, currentUserProfile]);
