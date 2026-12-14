@@ -77,3 +77,21 @@ export function safeSetJsonStorageItem(
     return false;
   }
 }
+
+
+/** Remove um item sem propagar falhas de acesso ao armazenamento. */
+export function safeRemoveStorageItem(
+  key: string,
+  storage?: Pick<Storage, "removeItem">,
+): boolean {
+  try {
+    const target =
+      storage ?? (typeof window !== "undefined" ? window.localStorage : null);
+    if (!target) return false;
+    target.removeItem(key);
+    return true;
+  } catch (error) {
+    warnOnce("remover", key, error);
+    return false;
+  }
+}
