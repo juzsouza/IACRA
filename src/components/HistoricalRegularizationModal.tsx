@@ -381,7 +381,7 @@ export const HistoricalRegularizationModal: React.FC<HistoricalRegularizationMod
         {/* Header */}
         <div className="px-6 py-5 border-b border-zinc-100 flex items-center justify-between bg-gradient-to-r from-zinc-50 to-amber-50/40">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold shadow-sm">
               <History className="w-5 h-5" />
             </div>
             <div>
@@ -410,7 +410,7 @@ export const HistoricalRegularizationModal: React.FC<HistoricalRegularizationMod
         {/* Content Body */}
         <div className="p-6 overflow-y-auto space-y-6">
           {/* Mensagem Institucional Obrigatória */}
-          <div className="p-4 rounded-xl bg-amber-50/80 border border-amber-200 text-amber-900 text-xs flex items-start gap-3 shadow-xs">
+          <div className="p-4 rounded-xl bg-amber-50/80 border border-amber-200 text-amber-900 text-xs flex items-start gap-3 shadow-sm">
             <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p className="font-bold text-amber-950 text-sm">
@@ -834,7 +834,7 @@ export const HistoricalRegularizationModal: React.FC<HistoricalRegularizationMod
                 type="button"
                 disabled={!isAuthorized || (!!existingSnapshot && !isEligibleForCorrection) || !sourceId}
                 onClick={handleProceedToConfirm}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl shadow-xs transition-colors"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl shadow-sm transition-colors"
               >
                 <span>{existingSnapshot && isEligibleForCorrection ? 'Revisar Correção do Snapshot' : 'Revisar e Confirmar'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -844,7 +844,7 @@ export const HistoricalRegularizationModal: React.FC<HistoricalRegularizationMod
                 type="button"
                 disabled={!isAuthorized || !confirmed || isSubmitting}
                 onClick={handleSaveRegularization}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl shadow-xs transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl shadow-sm transition-colors"
               >
                 {isSubmitting ? (
                   <>
