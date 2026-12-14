@@ -491,7 +491,7 @@ GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;
 
         <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-360px)] min-h-[300px] border-t border-zinc-100">
           <table className="w-full text-left border-collapse min-w-[1020px]">
-            <thead className="sticky top-0 z-10 shadow-xs">
+            <thead className="sticky top-0 z-10 shadow-sm">
               <tr className="bg-zinc-50 border-b border-zinc-200 text-xs font-semibold text-zinc-600 uppercase tracking-wider">
                 <th className="px-6 py-3.5 bg-zinc-50 min-w-[240px] whitespace-nowrap">Usuário (Email)</th>
                 <th className="px-6 py-3.5 bg-zinc-50 min-w-[140px] whitespace-nowrap">Nível de Permissão</th>
@@ -625,7 +625,7 @@ GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;
                                 setTargetAccessStatus("active");
                                 setToggleAccessError(null);
                               }}
-                              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 transition-colors inline-flex items-center shadow-xs"
+                              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 transition-colors inline-flex items-center shadow-sm"
                               title="Liberar Acesso do Usuário"
                             >
                               <Unlock className="w-3.5 h-3.5 mr-1.5 text-emerald-600" />
@@ -639,7 +639,7 @@ GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;
                                 setToggleAccessError(null);
                               }}
                               disabled={isSelf}
-                              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-300 transition-colors inline-flex items-center shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-300 transition-colors inline-flex items-center shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
                               title={isSelf ? "Você não pode bloquear o seu próprio acesso" : "Bloquear Acesso do Usuário"}
                             >
                               <Lock className="w-3.5 h-3.5 mr-1.5 text-rose-600" />
