@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "./lib/supabase";
+import { safeGetStorageItem, safeSetJsonStorageItem } from "./utils/safeStorage";
 import { createClient } from "@supabase/supabase-js";
 import { normalizePhoneNumber, PhoneNormalizationResult } from "./utils/phone";
 import { calculateRaphaelClassCreditValue } from "./utils/raphaelBillingSimulation";
@@ -1726,7 +1727,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       competenceBillings: [],
       globalError: null,
     };
-    const saved = localStorage.getItem("music_school_state");
+    // O snapshot local é um apoio para retomada/offline, não pode bloquear a abertura do app.
+    const saved = safeGetStorageItem("music_school_state");
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -1958,7 +1960,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("music_school_state", JSON.stringify(state));
+    // Safari/iOS pode lançar QuotaExceededError ou SecurityError. Nesse caso,
+    // mantém o app em funcionamento e preserva a fila offline separada.
+    safeSetJsonStorageItem("music_school_state", state);
   }, [state]);
 
   const setGlobalError = (error: string | null) => {
