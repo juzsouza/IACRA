@@ -9,6 +9,7 @@ const tracking=read('../components/EnrollmentInvitationTracking.tsx');
 const trackingPage=read('../views/EnrollmentTrackingPage.tsx');
 assert.ok(ALL_VIEWS.includes('enrollment_tracking'));
 assert.equal(checkIacraTrackingEnvironment({supabaseUrl:IACRA_PRODUCTION_URL,approvedProjectRef:IACRA_PRODUCTION_REF}),true);
+assert.equal(checkIacraTrackingEnvironment({supabaseUrl:IACRA_PRODUCTION_URL+'/',approvedProjectRef:IACRA_PRODUCTION_REF}),true);
 assert.equal(checkIacraTrackingEnvironment({supabaseUrl:'https://dev-project.supabase.co',approvedProjectRef:IACRA_PRODUCTION_REF}),false);
 assert.equal(checkIacraTrackingEnvironment({supabaseUrl:IACRA_PRODUCTION_URL,approvedProjectRef:'iacra-dev'}),false);
 assert.ok(isValidView('enrollment_tracking'));
