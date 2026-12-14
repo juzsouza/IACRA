@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/safari-storage-quota-2026-12-14
+      - fix/supabase-auth-storage-safari12
   pull_request:
     branches:
       - main
