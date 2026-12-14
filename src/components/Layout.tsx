@@ -27,7 +27,7 @@ import { ClassAuditModal } from "./ClassAuditModal";
 import { RaphaelBillingSimulatorModal } from "./RaphaelBillingSimulatorModal";
 import { Calculator } from "lucide-react";
 import { View } from "../utils/navigation";
-import { iacraFeaturesEnabled } from "../lib/iacraFeatureGate";
+import { iacraFeaturesEnabled, iacraTrackingEnabled } from "../lib/iacraFeatureGate";
 import { useIacraFeaturePermissions } from "../hooks/useIacraFeaturePermissions";
 
 interface LayoutProps {
@@ -74,7 +74,8 @@ export const Layout: React.FC<LayoutProps> = ({
   const userRole = currentUserProfile?.role;
   const navItems = userRole
     ? allNavItems.filter((item) => item.roles.includes(userRole) &&
-      (iacraFeaturesEnabled() || (item.id !== 'digital_enrollment' && item.id !== 'enrollment_tracking' && item.id !== 'rooms_admin' && item.id !== 'permissions_manager')) &&
+      (iacraFeaturesEnabled() || (item.id !== 'digital_enrollment' && item.id !== 'rooms_admin' && item.id !== 'permissions_manager')) &&
+      (item.id !== 'enrollment_tracking' || iacraTrackingEnabled()) &&
       (item.id !== 'digital_enrollment' || featurePermissions.digital_enrollment.view) &&
       (item.id !== 'enrollment_tracking' || featurePermissions.enrollment_tracking.view) &&
       (item.id !== 'rooms_admin' || featurePermissions.rooms.view))
