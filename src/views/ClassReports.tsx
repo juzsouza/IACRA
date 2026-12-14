@@ -905,6 +905,7 @@ export const ClassReports: React.FC = () => {
                     {Object.entries(session.attendance).map(([stId, attVal]) => {
                       const st = state.students.find(s => s.id === stId);
                       if (!st) return null;
+                      if (currentUserProfile?.role === "teacher" && (st.status !== "active" || st.not_eligible)) return null;
                       return (
                         <span
                           key={stId}
