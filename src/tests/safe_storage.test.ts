@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   safeGetStorageItem,
+  safeRemoveStorageItem,
   safeSetJsonStorageItem,
   safeSetStorageItem,
 } from "../utils/safeStorage";
@@ -93,6 +94,19 @@ console.log("=== TESTES DE ARMAZENAMENTO SEGURO (SAFARI / iOS) ===");
   assert.equal(result, false);
   assert.equal(storage.values.has("music_school_state"), false);
   console.log("✔ Falha de serialização é tratada com segurança.");
+}
+
+// Remoção também deve falhar sem interromper a interface.
+{
+  const storage = createMemoryStorage({ temporary: "value" });
+  const result = withMutedWarnings(() => safeRemoveStorageItem("temporary", {
+    removeItem(key: string) {
+      storage.values.delete(key);
+    },
+  }));
+  assert.equal(result, true);
+  assert.equal(storage.values.has("temporary"), false);
+  console.log("✔ Remoção segura de itens preservada.");
 }
 
 console.log("\n🎉 Todos os testes de armazenamento seguro passaram.");
