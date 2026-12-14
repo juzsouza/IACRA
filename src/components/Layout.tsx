@@ -27,7 +27,7 @@ import { ClassAuditModal } from "./ClassAuditModal";
 import { RaphaelBillingSimulatorModal } from "./RaphaelBillingSimulatorModal";
 import { Calculator } from "lucide-react";
 import { View } from "../utils/navigation";
-import { iacraFeaturesEnabled } from "../lib/iacraFeatureGate";
+import { iacraFeaturesEnabled, iacraTrackingEnabled } from "../lib/iacraFeatureGate";
 import { useIacraFeaturePermissions } from "../hooks/useIacraFeaturePermissions";
 
 interface LayoutProps {
@@ -53,6 +53,7 @@ export const Layout: React.FC<LayoutProps> = ({
     { id: "students", label: "Alunos", icon: Users, roles: ["super_admin", "admin", "teacher"] },
     { id: "enrollments", label: "Matrículas", icon: GraduationCap, roles: ["super_admin", "admin"] },
     { id: "digital_enrollment", label: "Matrícula digital", icon: FileText, roles: ["super_admin", "admin"] },
+    { id: "enrollment_tracking", label: "Acompanhamento de Termos", icon: ClipboardCheck, roles: ["super_admin", "admin"] },
     { id: "rooms_admin", label: "Salas", icon: CalendarDays, roles: ["super_admin", "admin"] },
     { id: "permissions_manager", label: "Gerenciamento de Permissões", icon: Shield, roles: ["super_admin"] },
     { id: "affiliates", label: "Afiliados", icon: Share2, roles: ["super_admin", "admin"] },
@@ -74,12 +75,14 @@ export const Layout: React.FC<LayoutProps> = ({
   const navItems = userRole
     ? allNavItems.filter((item) => item.roles.includes(userRole) &&
       (iacraFeaturesEnabled() || (item.id !== 'digital_enrollment' && item.id !== 'rooms_admin' && item.id !== 'permissions_manager')) &&
+      (item.id !== 'enrollment_tracking' || iacraTrackingEnabled()) &&
       (item.id !== 'digital_enrollment' || featurePermissions.digital_enrollment.view) &&
+      (item.id !== 'enrollment_tracking' || featurePermissions.enrollment_tracking.view) &&
       (item.id !== 'rooms_admin' || featurePermissions.rooms.view))
     : [];
 
   const menuGroups = [
-    { id: "students", label: "Alunos e Matrículas", itemIds: ["prospects", "students", "enrollments", "digital_enrollment", "not_eligible"] },
+    { id: "students", label: "Alunos e Matrículas", itemIds: ["prospects", "students", "enrollments", "digital_enrollment", "enrollment_tracking", "not_eligible"] },
     { id: "academic", label: "Gestão Acadêmica", itemIds: ["classes", "teachers", "groups", "rooms_admin", "makeups", "class_reports", "choir"] },
     { id: "finance", label: "Financeiro", itemIds: ["finance", "payments", "financial_plans", "discount_rules"] },
     { id: "admin", label: "Administração", itemIds: ["affiliates", "profiles", "permissions_manager"] },
