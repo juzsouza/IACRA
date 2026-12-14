@@ -101,7 +101,7 @@ export type DigitalOfferTracking = {
  plan_name:string;
  teacher_name:string;
  group_name:string|null;
- submission_status:'pending'|'approved'|'changes_requested'|null;
+ submission_status:'pending'|'approved'|'changes_requested'|'rejected'|null;
  submission_id:string|null;
  student_id:string|null;
  student_name:string|null;
