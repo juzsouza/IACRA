@@ -4,6 +4,7 @@ import { Plus, Search, Edit2, Trash2, X, Shield, User, GraduationCap, Eye, EyeOf
 import { motion, AnimatePresence } from "motion/react";
 import { useAppStore, UserProfile } from "../store";
 import { supabase } from "../lib/supabase";
+import { copyTextToClipboard } from "../utils/clipboard";
 import { TeacherGoogleCalendarCard } from "../components/TeacherGoogleCalendarCard";
 
 export const Profiles: React.FC = () => {
@@ -366,7 +367,7 @@ GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard.writeText(`-- Habilitar RLS e aplicar permissões para todas as tabelas (classes, relatórios, alunos)
+                  void copyTextToClipboard(`-- Habilitar RLS e aplicar permissões para todas as tabelas (classes, relatórios, alunos)
 ALTER TABLE IF EXISTS public.students ENABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS public.teachers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS public.classes ENABLE ROW LEVEL SECURITY;
@@ -929,7 +930,7 @@ GRANT EXECUTE ON FUNCTION public.admin_reset_user_password(text, text) TO servic
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    navigator.clipboard.writeText(`ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS temp_password text;
+                                    void copyTextToClipboard(`ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS temp_password text;
 CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 
 CREATE OR REPLACE FUNCTION public.admin_reset_user_password(
@@ -1174,7 +1175,7 @@ GRANT EXECUTE ON FUNCTION public.admin_reset_user_password(text, text) TO servic
                           <button
                             type="button"
                             onClick={() => {
-                              navigator.clipboard.writeText(`supabase functions deploy admin-toggle-user-access`);
+                              void copyTextToClipboard(`supabase functions deploy admin-toggle-user-access`);
                               setCopiedDeployCmd(true);
                               setTimeout(() => setCopiedDeployCmd(false), 2500);
                             }}
