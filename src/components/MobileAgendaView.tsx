@@ -334,7 +334,7 @@ export const MobileAgendaView: React.FC<MobileAgendaViewProps> = ({
   return (
     <div className="w-full space-y-4 pb-12">
       {/* Header Mobile com Ações Principais */}
-      <div className="bg-white p-4 rounded-2xl border border-zinc-200/80 shadow-xs space-y-3">
+      <div className="bg-white p-4 rounded-2xl border border-zinc-200/80 shadow-sm space-y-3">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-xl font-bold text-zinc-900 tracking-tight flex items-center gap-2">
@@ -765,7 +765,7 @@ const MobileClassCard: React.FC<MobileClassCardProps> = ({
 
   return (
     <div
-      className={`rounded-2xl p-4 border transition-all shadow-xs flex flex-col justify-between space-y-3.5 bg-white ${
+      className={`rounded-2xl p-4 border transition-all shadow-sm flex flex-col justify-between space-y-3.5 bg-white ${
         visualTheme.type === "present"
           ? "border-emerald-300 ring-1 ring-emerald-200/50"
           : visualTheme.type === "absent_with_makeup"
@@ -896,7 +896,7 @@ const MobileClassCard: React.FC<MobileClassCardProps> = ({
           <button
             type="button"
             onClick={() => onOpenModal(session)}
-            className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors"
+            className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors"
             title="Preencher relatório e presença da aula"
           >
             <FileText className="w-4 h-4" />
@@ -906,7 +906,7 @@ const MobileClassCard: React.FC<MobileClassCardProps> = ({
           <button
             type="button"
             onClick={() => onOpenModal(session)}
-            className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors"
+            className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors"
             title="Editar aula"
           >
             <Edit2 className="w-4 h-4" />

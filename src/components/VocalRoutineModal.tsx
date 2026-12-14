@@ -275,7 +275,7 @@ export const VocalRoutineModal: React.FC<VocalRoutineModalProps> = ({
               type="button"
               onClick={handlePrintPDFOnly}
               title="Gerar e Salvar PDF no computador/celular"
-              className="px-3 py-1.5 text-xs font-bold text-teal-800 bg-teal-100 hover:bg-teal-200 border border-teal-200 rounded-lg transition-colors shadow-xs flex items-center"
+              className="px-3 py-1.5 text-xs font-bold text-teal-800 bg-teal-100 hover:bg-teal-200 border border-teal-200 rounded-lg transition-colors shadow-sm flex items-center"
             >
               <Printer className="w-3.5 h-3.5 mr-1.5" />
               Gerar PDF
@@ -285,7 +285,7 @@ export const VocalRoutineModal: React.FC<VocalRoutineModalProps> = ({
               type="button"
               onClick={handleSendWhatsApp}
               title="Enviar texto do treino via WhatsApp"
-              className="px-3 py-1.5 text-xs font-bold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-200 rounded-lg transition-colors shadow-xs flex items-center"
+              className="px-3 py-1.5 text-xs font-bold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-200 rounded-lg transition-colors shadow-sm flex items-center"
             >
               <Send className="w-3.5 h-3.5 mr-1.5" />
               Whats (Texto)

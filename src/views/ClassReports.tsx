@@ -546,7 +546,7 @@ export const ClassReports: React.FC = () => {
                 <button
                   onClick={handleManualSync}
                   disabled={isSyncing}
-                  className="inline-flex items-center px-4 py-2 text-xs font-bold rounded-xl bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 transition-all shadow-xs"
+                  className="inline-flex items-center px-4 py-2 text-xs font-bold rounded-xl bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 transition-all shadow-sm"
                 >
                   <RefreshCcw className={`w-3.5 h-3.5 mr-2 ${isSyncing ? "animate-spin" : ""}`} />
                   {isSyncing ? "Sincronizando..." : `Sincronizar ${pendingSyncCount} pendência(s)`}
@@ -556,7 +556,7 @@ export const ClassReports: React.FC = () => {
               <button
                 onClick={handleManualSync}
                 disabled={isSyncing}
-                className="inline-flex items-center px-3.5 py-2 text-xs font-semibold rounded-xl bg-white text-zinc-700 border border-zinc-200 hover:bg-zinc-50 transition-all shadow-xs"
+                className="inline-flex items-center px-3.5 py-2 text-xs font-semibold rounded-xl bg-white text-zinc-700 border border-zinc-200 hover:bg-zinc-50 transition-all shadow-sm"
                 title="Verificar e sincronizar diários com a nuvem"
               >
                 <RefreshCcw className={`w-3.5 h-3.5 mr-1.5 text-zinc-500 ${isSyncing ? "animate-spin" : ""}`} />
@@ -566,7 +566,7 @@ export const ClassReports: React.FC = () => {
               <button
                 id="open-class-reports-audit-modal-btn"
                 onClick={() => setIsAuditModalOpen(true)}
-                className="inline-flex items-center px-3.5 py-2 text-xs font-bold rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-all shadow-xs"
+                className="inline-flex items-center px-3.5 py-2 text-xs font-bold rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-all shadow-sm"
                 title="Auditar consistência de relatórios entre Professor e Super Admin"
               >
                 <ShieldCheck className="w-3.5 h-3.5 mr-1.5 text-indigo-600" />
@@ -582,7 +582,7 @@ export const ClassReports: React.FC = () => {
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
-          className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-medium flex items-center justify-between shadow-xs"
+          className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-medium flex items-center justify-between shadow-sm"
         >
           <span>{syncFeedback}</span>
           <button onClick={() => setSyncFeedback(null)} className="text-indigo-500 hover:text-indigo-700">
@@ -1193,7 +1193,7 @@ export const ClassReports: React.FC = () => {
                           });
                           setIsVocalModalOpen(true);
                         }}
-                        className="text-xs font-bold text-teal-700 hover:text-teal-800 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-lg hover:bg-teal-100 transition-colors flex items-center shadow-xs"
+                        className="text-xs font-bold text-teal-700 hover:text-teal-800 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-lg hover:bg-teal-100 transition-colors flex items-center shadow-sm"
                       >
                         <Printer className="w-3.5 h-3.5 mr-1" />
                         Exportar PDF / Whats

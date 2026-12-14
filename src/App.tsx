@@ -123,14 +123,14 @@ export class ErrorBoundary extends ComponentBase {
               <button
                 type="button"
                 onClick={this.handleReset}
-                className="flex-1 py-2.5 px-4 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-sm font-semibold rounded-xl transition-colors shadow-xs"
+                className="flex-1 py-2.5 px-4 bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-sm font-semibold rounded-xl transition-colors shadow-sm"
               >
                 Tentar Novamente
               </button>
               <button
                 type="button"
                 onClick={this.handleReload}
-                className="flex-1 py-2.5 px-4 bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-semibold rounded-xl transition-colors shadow-xs inline-flex items-center justify-center gap-2"
+                className="flex-1 py-2.5 px-4 bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm inline-flex items-center justify-center gap-2"
               >
                 <RefreshCw className="w-4 h-4" />
                 Recarregar Página

@@ -741,7 +741,7 @@ export const Groups: React.FC = () => {
                         <select
                           value={groupReportsStudentFilter}
                           onChange={(e) => setGroupReportsStudentFilter(e.target.value)}
-                          className="text-xs bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-1.5 font-medium text-zinc-800 focus:outline-hidden focus:ring-2 focus:ring-sky-500"
+                          className="text-xs bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-1.5 font-medium text-zinc-800 focus:outline-none focus:ring-2 focus:ring-sky-500"
                         >
                           <option value="all">Todos os Alunos da Turma</option>
                           {enrolledStudents.map(st => (

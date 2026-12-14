@@ -21,6 +21,7 @@ import {
   Lock
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { copyTextToClipboard } from "../utils/clipboard";
 
 interface ClassAuditModalProps {
   isOpen: boolean;
@@ -389,7 +390,7 @@ ${headerAll}
 ${rowsAll.join('\n')}
 `;
 
-    navigator.clipboard.writeText(markdown);
+    void copyTextToClipboard(markdown);
     setCopiedReport(true);
     setTimeout(() => setCopiedReport(false), 3000);
   };
@@ -469,7 +470,7 @@ ${rowsAll.join('\n')}
             {/* Top Diagnostic Badges */}
             <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-indigo-50/80 border border-indigo-200/80 rounded-xl text-indigo-950 font-medium">
               <div className="flex items-center space-x-2">
-                <span className="px-2 py-0.5 bg-amber-500 text-white font-bold rounded-md shadow-xs">
+                <span className="px-2 py-0.5 bg-amber-500 text-white font-bold rounded-md shadow-sm">
                   Pendências locais detectadas: {latestAuditSummary.pendingSyncQueue?.length || 0}
                 </span>
                 <span className="text-zinc-600">|</span>
@@ -495,13 +496,13 @@ ${rowsAll.join('\n')}
 
             {/* Metric Cards Grid */}
             <div id="class-audit-stats-grid" className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
-              <div className="bg-white p-3 rounded-xl border border-zinc-200 shadow-xs">
+              <div className="bg-white p-3 rounded-xl border border-zinc-200 shadow-sm">
                 <span className="text-zinc-500 font-medium block">Total Analisado</span>
                 <span className="text-lg font-bold text-zinc-900">{latestAuditSummary.totalClasses}</span>
                 <span className="text-[10px] text-zinc-400 block mt-0.5">{latestAuditSummary.totalTeachers} professores</span>
               </div>
 
-              <div className="bg-white p-3 rounded-xl border border-emerald-200 shadow-xs">
+              <div className="bg-white p-3 rounded-xl border border-emerald-200 shadow-sm">
                 <span className="text-emerald-700 font-medium block flex items-center space-x-1">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Sincronizadas</span>
@@ -510,7 +511,7 @@ ${rowsAll.join('\n')}
                 <span className="text-[10px] text-emerald-600 block mt-0.5">100% idênticas</span>
               </div>
 
-              <div className="bg-white p-3 rounded-xl border border-amber-300 shadow-xs">
+              <div className="bg-white p-3 rounded-xl border border-amber-300 shadow-sm">
                 <span className="text-amber-800 font-medium block flex items-center space-x-1">
                   <Clock className="w-3.5 h-3.5 text-amber-600" />
                   <span>Recuperação</span>
@@ -519,7 +520,7 @@ ${rowsAll.join('\n')}
                 <span className="text-[10px] text-amber-700 block mt-0.5">Local preenchido</span>
               </div>
 
-              <div className="bg-white p-3 rounded-xl border border-amber-400 shadow-xs bg-amber-50/20">
+              <div className="bg-white p-3 rounded-xl border border-amber-400 shadow-sm bg-amber-50/20">
                 <span className="text-amber-900 font-bold block flex items-center space-x-1">
                   <AlertCircle className="w-3.5 h-3.5 text-amber-700" />
                   <span>Conferência</span>
@@ -528,7 +529,7 @@ ${rowsAll.join('\n')}
                 <span className="text-[10px] text-amber-800 block mt-0.5">Divergência estrutural</span>
               </div>
 
-              <div className="bg-white p-3 rounded-xl border border-rose-300 shadow-xs">
+              <div className="bg-white p-3 rounded-xl border border-rose-300 shadow-sm">
                 <span className="text-rose-800 font-medium block flex items-center space-x-1">
                   <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
                   <span>Conflitos</span>
@@ -537,7 +538,7 @@ ${rowsAll.join('\n')}
                 <span className="text-[10px] text-rose-600 block mt-0.5">Divergência de dados</span>
               </div>
 
-              <div className="bg-white p-3 rounded-xl border border-zinc-200 shadow-xs">
+              <div className="bg-white p-3 rounded-xl border border-zinc-200 shadow-sm">
                 <span className="text-zinc-600 font-medium block">Diagnóstico</span>
                 <span className="text-xs font-semibold text-zinc-800 block mt-1">
                   {new Date(latestAuditSummary.auditedAt).toLocaleTimeString('pt-BR')}
@@ -559,7 +560,7 @@ ${rowsAll.join('\n')}
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
                 placeholder="Buscar professor, aula, ID ou texto..."
-                className="w-full pl-8.5 pr-3 py-1.5 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all"
+                className="w-full pl-8.5 pr-3 py-1.5 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all"
               />
             </div>
 
@@ -568,7 +569,7 @@ ${rowsAll.join('\n')}
               <select
                 value={selectedTeacherId}
                 onChange={e => setSelectedTeacherId(e.target.value)}
-                className="py-1.5 px-3 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-medium text-zinc-700"
+                className="py-1.5 px-3 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-zinc-700"
                 title="Super Admin: Selecionar professor ou visão global"
               >
                 <option value="all">Todos os Professores ({state.teachers.length})</option>
@@ -592,7 +593,7 @@ ${rowsAll.join('\n')}
             <select
               value={selectedDateFilter}
               onChange={e => setSelectedDateFilter(e.target.value)}
-              className="py-1.5 px-3 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-medium text-zinc-700"
+              className="py-1.5 px-3 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-zinc-700"
             >
               <option value="all">Todas as Datas {availableDates.length > 0 ? `(${availableDates.length})` : ""}</option>
               {availableDates.map(d => (
@@ -606,7 +607,7 @@ ${rowsAll.join('\n')}
             <select
               value={selectedCategory}
               onChange={e => setSelectedCategory(e.target.value)}
-              className="py-1.5 px-3 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-500 font-medium text-zinc-700"
+              className="py-1.5 px-3 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-zinc-700"
             >
               <option value="all">Todas as Categorias</option>
               <option value="manual_check">⚠️ Conferência Necessária {latestAuditSummary?.manualCheckCount ? `(${latestAuditSummary.manualCheckCount})` : ''}</option>
@@ -665,7 +666,7 @@ ${rowsAll.join('\n')}
                 id="recover-all-pending-classes-btn"
                 onClick={handleRecoverAllPending}
                 disabled={isRecovering}
-                className="inline-flex items-center px-3.5 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors shadow-xs disabled:opacity-60"
+                className="inline-flex items-center px-3.5 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors shadow-sm disabled:opacity-60"
               >
                 <CheckCircle2 className={`w-3.5 h-3.5 mr-1.5 ${isRecovering ? "animate-spin" : ""}`} />
                 {isRecovering ? "Recuperando e Confirmando..." : `Recuperar Pendências (${latestAuditSummary.pendingCount})`}
@@ -686,7 +687,7 @@ ${rowsAll.join('\n')}
             <div className="flex flex-col items-center justify-center h-72 text-zinc-500 space-y-3 p-6 text-center">
               {latestAuditSummary && latestAuditSummary.pendingCount === 0 && latestAuditSummary.conflictCount === 0 && (latestAuditSummary.manualCheckCount || 0) === 0 && !showSynced ? (
                 <>
-                  <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 shadow-xs">
+                  <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 shadow-sm">
                     <CheckCircle2 className="w-7 h-7" />
                   </div>
                   <div className="space-y-1 max-w-md">
@@ -791,7 +792,7 @@ ${rowsAll.join('\n')}
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              navigator.clipboard.writeText(item.class_id);
+                              void copyTextToClipboard(item.class_id);
                               setFeedbackMessage({ type: "info", text: `UUID ${item.class_id} copiado!` });
                             }}
                             className="p-0.5 text-zinc-400 hover:text-zinc-700 rounded transition-colors"
@@ -1340,7 +1341,7 @@ ${rowsAll.join('\n')}
                                   </span>
                                   <button
                                     onClick={() => {
-                                      navigator.clipboard.writeText(recoveryInspection.localData.id);
+                                      void copyTextToClipboard(recoveryInspection.localData.id);
                                       setFeedbackMessage({ type: "info", text: `UUID copiado com sucesso!` });
                                     }}
                                     className="p-1 text-zinc-500 hover:text-zinc-800 rounded transition-colors text-[10px] inline-flex items-center space-x-1"
@@ -1472,7 +1473,7 @@ ${rowsAll.join('\n')}
                     <button
                       onClick={() => handleConfirmRecovery(recoveryInspection.class_id)}
                       disabled={isExecutingRecovery || recoveryInspection.missingFields.length > 0}
-                      className="px-4 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors shadow-xs disabled:opacity-50 inline-flex items-center space-x-1.5"
+                      className="px-4 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors shadow-sm disabled:opacity-50 inline-flex items-center space-x-1.5"
                     >
                       {isExecutingRecovery ? (
                         <>
@@ -1529,7 +1530,7 @@ ${rowsAll.join('\n')}
                       <p className="text-xs text-zinc-500 font-mono">ID: {inspectingItem.class_id}</p>
                       <button
                         onClick={() => {
-                          navigator.clipboard.writeText(inspectingItem.class_id);
+                          void copyTextToClipboard(inspectingItem.class_id);
                           setFeedbackMessage({ type: "info", text: `UUID ${inspectingItem.class_id} copiado!` });
                         }}
                         className="p-1 text-zinc-400 hover:text-zinc-700 rounded transition-colors text-[10px] inline-flex items-center space-x-1"
@@ -1776,7 +1777,7 @@ ${rowsAll.join('\n')}
                       handleStartRecoveryInspection(cid);
                     }}
                     disabled={isRecovering || isExecutingRecovery}
-                    className="px-4 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors shadow-xs inline-flex items-center space-x-1.5"
+                    className="px-4 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors shadow-sm inline-flex items-center space-x-1.5"
                     title="Recuperar aula com verificação prévia e confirmação segura"
                   >
                     <UploadCloud className="w-3.5 h-3.5" />
@@ -1792,7 +1793,7 @@ ${rowsAll.join('\n')}
                       handleStartRecoveryInspection(cid);
                     }}
                     disabled={isRecovering || isExecutingRecovery}
-                    className="px-4 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors shadow-xs"
+                    className="px-4 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors shadow-sm"
                     title="Sincronizar com verificação prévia e pós-confirmação"
                   >
                     Sincronizar para o Supabase (Modo Seguro)
@@ -1877,7 +1878,7 @@ ${rowsAll.join('\n')}
                   <button
                     onClick={() => handleResolveConflict("merge")}
                     disabled={isRecovering}
-                    className="p-2.5 bg-emerald-600 text-white hover:bg-emerald-700 rounded-xl font-bold text-center transition-colors shadow-xs"
+                    className="p-2.5 bg-emerald-600 text-white hover:bg-emerald-700 rounded-xl font-bold text-center transition-colors shadow-sm"
                   >
                     Salvar Versão Mesclada
                   </button>

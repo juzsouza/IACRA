@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { createUuid } from "../utils/uuid";
 import { Plus, Search, Edit2, Trash2, X, FileCheck, CheckCircle2, AlertCircle, MessageSquare, Clock, Phone, Send, Ban, MessageCircle } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { useAppStore, Prospect } from "../store";
@@ -148,7 +149,7 @@ export const Prospects: React.FC = () => {
 
     const currentHistory = activeProspect.message_history || [];
     const newEntry = {
-      id: crypto.randomUUID(),
+      id: createUuid(),
       date: new Date().toISOString(),
       note: newMessageNote,
       status: newMessageStatus || activeProspect.lead_status || "contato_iniciado",

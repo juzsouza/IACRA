@@ -325,7 +325,7 @@ export const RaphaelCreditsModal: React.FC<RaphaelCreditsModalProps> = ({
                 type="button"
                 onClick={handleReconcile}
                 disabled={isReconciling}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold rounded-lg transition-colors shadow-xs disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm disabled:opacity-50"
                 title="Escanear e sincronizar cancelamentos do professor Raphael"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isReconciling ? 'animate-spin' : ''}`} />

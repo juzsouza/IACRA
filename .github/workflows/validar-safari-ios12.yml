@@ -1,0 +1,80 @@
+name: Validar compatibilidade Safari iOS 12
+
+on:
+  push:
+    branches:
+      - fix/safari-storage-quota-2026-12-14
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "tailwind.config.cjs"
+      - "postcss.config.cjs"
+      - "src/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  validar-safari-ios12:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout da branch de compatibilidade
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Regenerar lockfile para as dependências compatíveis
+        run: npm install --package-lock-only --ignore-scripts
+
+      - name: Instalar dependências do lockfile atualizado
+        run: npm ci
+
+      - name: Verificar tipos
+        run: npm run lint
+
+      - name: Testar armazenamento seguro
+        run: npm run test:storage
+
+      - name: Testar geração de IDs para Safari antigo
+        run: npm run test:uuid
+
+      - name: Compilar para Safari 12 e iOS 12
+        run: npm run build
+
+      - name: Testes financeiros existentes
+        run: npm run test:billings
+
+      - name: Testes de pagamentos e coral
+        run: npm run test:choir-balance
+
+      - name: Salvar lockfile atualizado na branch de compatibilidade
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "O package-lock.json já está atualizado."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore: atualizar lockfile para Safari iOS 12"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Disponibilizar lockfile regenerado
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-ios12-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 1
