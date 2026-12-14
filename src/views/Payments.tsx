@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createUuid } from '../utils/uuid';
 import { useAppStore } from '../store';
 import { Search, CheckCircle, Clock, DollarSign, X, Users, Pencil, Check, Sparkles, ChevronDown, ChevronUp, Info, AlertTriangle, Calculator, CreditCard, ShieldCheck, History } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -892,7 +893,7 @@ export const Payments: React.FC = () => {
             }
 
             const raphaelTag = isRaphael ? ` [Raphael Etapa 5]` : '';
-            let newTxId = crypto.randomUUID();
+            let newTxId = createUuid();
 
             const savedTransaction = await addTransaction({
               id: newTxId,
@@ -1027,7 +1028,7 @@ export const Payments: React.FC = () => {
         }
 
         const raphaelTag = isRaphael ? ` [Raphael Etapa 5]` : '';
-        let newTxId = crypto.randomUUID();
+        let newTxId = createUuid();
 
         const savedTransaction = await addTransaction({
           id: newTxId,
@@ -1126,7 +1127,7 @@ export const Payments: React.FC = () => {
         const discountStr = customDiscounts[cb.itemKey];
         const discountVal = discountStr ? parseFloat(discountStr) : 0;
         const discountLabel = discountVal > 0 ? ` (Desconto: ${formatCurrency(discountVal)})` : '';
-        let newTxId = crypto.randomUUID();
+        let newTxId = createUuid();
 
         const savedTransaction = await addTransaction({
           id: newTxId,
