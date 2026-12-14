@@ -31,7 +31,8 @@
     "test:batch-chunking": "tsx src/tests/google_calendar_batch_chunking.test.ts",
     "test:pix": "tsx src/tests/teacher_pix_key.test.ts",
     "test:storage": "tsx src/tests/safe_storage.test.ts",
-    "test:uuid": "tsx src/tests/uuid.test.ts"
+    "test:uuid": "tsx src/tests/uuid.test.ts",
+    "test:auth-storage": "tsx src/tests/safe_supabase_auth_storage.test.ts"
   },
   "dependencies": {
     "@google/genai": "^1.29.0",

@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/safari-storage-quota-2026-12-14
+      - fix/supabase-auth-storage-safari12
   pull_request:
     branches:
       - main
@@ -49,6 +50,9 @@ jobs:
 
       - name: Testar geração de IDs para Safari antigo
         run: npm run test:uuid
+
+      - name: Testar fallback do armazenamento da sessão Supabase
+        run: npm run test:auth-storage
 
       - name: Compilar para Safari 12 e iOS 12
         run: npm run build
