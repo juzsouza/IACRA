@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { createClient } from '@supabase/supabase-js';
+import { safeSupabaseAuthStorage } from './safeSupabaseAuthStorage';
 
 /** Configuração exclusivamente publicável: Vite expõe VITE_* no navegador. */
 const publicEnv = (typeof import.meta !== 'undefined' && import.meta.env) || ({} as ImportMetaEnv);
@@ -14,5 +15,5 @@ if (!isNodeTest && (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(supabaseUrl) ||
 export const supabase = createClient(
   isNodeTest ? 'https://iacra-test-unconfigured.invalid' : supabaseUrl,
   isNodeTest ? 'test-only-public-key' : supabaseKey,
-  { auth: { persistSession: true, autoRefreshToken: true } },
+  { auth: { persistSession: true, autoRefreshToken: true, storage: safeSupabaseAuthStorage } },
 );
