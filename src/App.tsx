@@ -30,7 +30,7 @@ import { DigitalEnrollmentAdmin } from "./views/DigitalEnrollmentAdmin";
 import { EnrollmentTrackingPage } from "./views/EnrollmentTrackingPage";
 import { RoomsAdmin } from "./views/RoomsAdmin";
 import { PermissionsManager } from "./views/PermissionsManager";
-import { iacraFeaturesEnabled } from "./lib/iacraFeatureGate";
+import { iacraFeaturesEnabled, iacraTrackingEnabled } from "./lib/iacraFeatureGate";
 import { useIacraFeaturePermissions } from "./hooks/useIacraFeaturePermissions";
 import { supabase } from "./lib/supabase";
 import {
@@ -248,7 +248,7 @@ function AppContent() {
       case "digital_enrollment":
         return iacraFeaturesEnabled() && featurePermissions.digital_enrollment.view ? <DigitalEnrollmentAdmin onNavigate={handleViewChange} /> : <div role="alert">Acesso restrito.</div>;
       case "enrollment_tracking":
-        return iacraFeaturesEnabled() && featurePermissions.enrollment_tracking.view ? <EnrollmentTrackingPage canMarkSent={featurePermissions.enrollment_tracking.mark_sent} onNavigate={handleViewChange} /> : <div role="alert">Acesso restrito.</div>;
+        return iacraTrackingEnabled() && featurePermissions.enrollment_tracking.view ? <EnrollmentTrackingPage canMarkSent={featurePermissions.enrollment_tracking.mark_sent} onNavigate={handleViewChange} /> : <div role="alert">Acesso restrito.</div>;
       case "rooms_admin":
         return iacraFeaturesEnabled() && featurePermissions.rooms.view ? <RoomsAdmin /> : <div role="alert">Acesso restrito.</div>;
       case "permissions_manager":
