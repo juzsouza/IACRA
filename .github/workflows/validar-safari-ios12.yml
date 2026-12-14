@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validar-safari-ios12:
@@ -27,7 +27,7 @@ jobs:
       - name: Checkout da branch de compatibilidade
         uses: actions/checkout@v4
         with:
-          persist-credentials: false
+          persist-credentials: true
 
       - name: Configurar Node
         uses: actions/setup-node@v4
@@ -58,6 +58,18 @@ jobs:
 
       - name: Testes de pagamentos e coral
         run: npm run test:choir-balance
+
+      - name: Salvar lockfile atualizado na branch de compatibilidade
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "O package-lock.json já está atualizado."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore: atualizar lockfile para Safari iOS 12"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
 
       - name: Disponibilizar lockfile regenerado
         uses: actions/upload-artifact@v4
