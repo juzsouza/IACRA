@@ -247,7 +247,7 @@ export const Makeups: React.FC = () => {
           <button
             onClick={handleMarkAllAsScheduled}
             disabled={isSubmitting || !!savingClassId}
-            className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 transition-colors shadow-xs disabled:opacity-50"
+            className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-50"
           >
             <Check className="w-4 h-4 mr-2" />
             {isSubmitting ? "Processando..." : "Marcar Todas como Já Agendadas"}
