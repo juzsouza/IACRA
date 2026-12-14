@@ -86,3 +86,51 @@ export async function readDigitalTermAudit(id:string):Promise<DigitalTermAudit>{
  if(!data||typeof data.term_body!=='string')throw new Error('Histórico indisponível no banco');
  return data as DigitalTermAudit;
 }
+
+
+export type DigitalOfferTracking = {
+ id:string;
+ created_at:string;
+ expires_at:string;
+ first_opened_at:string|null;
+ sent_at:string|null;
+ recipient_label:string|null;
+ submitted_at:string|null;
+ term_title:string;
+ model_id:TermModelId;
+ plan_name:string;
+ teacher_name:string;
+ group_name:string|null;
+ submission_status:'pending'|'approved'|'changes_requested'|null;
+ submission_id:string|null;
+ student_id:string|null;
+ student_name:string|null;
+ enrollment_id:string|null;
+ rejection_reason?:string|null;
+};
+export async function readTrackingApprovedTerm(id:string):Promise<DigitalTermAudit>{
+ requireFeature();
+ const {data,error}=await supabase.rpc('eavra_dev_tracking_read_approved_term',{p_submission_id:id});
+ if(error)throw error;
+ if(!data||data.status!=='approved'||!data.enrollment_id||!data.student_id)throw new Error('Termo aprovado não encontrado.');
+ return data as DigitalTermAudit;
+}
+export async function readTrackingApprovedRequest(id:string):Promise<DigitalRequest>{
+ requireFeature();
+ const {data,error}=await supabase.rpc('eavra_dev_tracking_read_approved_request',{p_submission_id:id});
+ if(error)throw error;
+ if(!data?.id||data.status!=='approved'||!data?.enrollment_id||!data?.student_id)throw new Error('Confirmação não encontrada.');
+ return data as DigitalRequest;
+}
+export async function readDigitalOfferTracking():Promise<DigitalOfferTracking[]>{
+ requireFeature();
+ const {data,error}=await supabase.rpc('eavra_dev_admin_enrollment_offers');
+ if(error)throw error;
+ return (data||[]) as DigitalOfferTracking[];
+}
+export async function markDigitalOfferSent(id:string,label:string):Promise<void>{
+ requireFeature();
+ const {data,error}=await supabase.rpc('eavra_dev_admin_mark_enrollment_sent',{p_offer_id:id,p_recipient_label:label.trim()||null});
+ if(error)throw error;
+ if(!data?.updated)throw new Error('Não foi possível registrar o envio.');
+}
