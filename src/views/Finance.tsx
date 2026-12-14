@@ -1222,7 +1222,7 @@ export const Finance: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               onClick={handleExportExcel}
-              className="px-3.5 py-2 bg-emerald-50 border border-emerald-200/80 text-emerald-800 hover:bg-emerald-100/80 text-sm font-semibold rounded-xl shadow-xs transition-colors flex items-center gap-2"
+              className="px-3.5 py-2 bg-emerald-50 border border-emerald-200/80 text-emerald-800 hover:bg-emerald-100/80 text-sm font-semibold rounded-xl shadow-sm transition-colors flex items-center gap-2"
               title="Exportar relatórios em planilha Excel (.xlsx)"
             >
               <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
@@ -1231,7 +1231,7 @@ export const Finance: React.FC = () => {
 
             <button
               onClick={handleExportCSV}
-              className="px-3.5 py-2 bg-blue-50 border border-blue-200/80 text-blue-800 hover:bg-blue-100/80 text-sm font-semibold rounded-xl shadow-xs transition-colors flex items-center gap-2"
+              className="px-3.5 py-2 bg-blue-50 border border-blue-200/80 text-blue-800 hover:bg-blue-100/80 text-sm font-semibold rounded-xl shadow-sm transition-colors flex items-center gap-2"
               title="Exportar relatórios em arquivo CSV (.csv)"
             >
               <Download className="w-4 h-4 text-blue-600" />
@@ -1240,7 +1240,7 @@ export const Finance: React.FC = () => {
 
             <button
               onClick={handlePrint}
-              className="px-3.5 py-2 bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-50 text-sm font-semibold rounded-xl shadow-xs transition-colors flex items-center gap-2"
+              className="px-3.5 py-2 bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-50 text-sm font-semibold rounded-xl shadow-sm transition-colors flex items-center gap-2"
             >
               <Printer className="w-4 h-4 text-zinc-500" />
               <span>Imprimir Relatório</span>
@@ -1428,7 +1428,7 @@ export const Finance: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
                   <button
                     onClick={handleExportExcel}
-                    className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm rounded-xl shadow-xs transition-colors flex items-center justify-center gap-1.5"
+                    className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm rounded-xl shadow-sm transition-colors flex items-center justify-center gap-1.5"
                     title="Exportar em Excel (.xlsx)"
                   >
                     <FileSpreadsheet className="w-4 h-4" />
@@ -1436,7 +1436,7 @@ export const Finance: React.FC = () => {
                   </button>
                   <button
                     onClick={handleExportCSV}
-                    className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm rounded-xl shadow-xs transition-colors flex items-center justify-center gap-1.5"
+                    className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm rounded-xl shadow-sm transition-colors flex items-center justify-center gap-1.5"
                     title="Exportar em CSV (.csv)"
                   >
                     <Download className="w-4 h-4" />
@@ -1444,7 +1444,7 @@ export const Finance: React.FC = () => {
                   </button>
                   <button
                     onClick={handlePrint}
-                    className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm rounded-xl shadow-xs transition-colors flex items-center justify-center gap-1.5"
+                    className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm rounded-xl shadow-sm transition-colors flex items-center justify-center gap-1.5"
                   >
                     <Printer className="w-4 h-4" />
                     <span>Imprimir</span>
@@ -1503,7 +1503,7 @@ export const Finance: React.FC = () => {
 
               {/* Success Notification Banner */}
               {correctionSuccessMsg && (
-                <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl text-sm font-semibold flex items-center justify-between shadow-xs">
+                <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl text-sm font-semibold flex items-center justify-between shadow-sm">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
                     <span>{correctionSuccessMsg}</span>
