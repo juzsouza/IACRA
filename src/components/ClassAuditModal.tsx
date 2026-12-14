@@ -21,6 +21,7 @@ import {
   Lock
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { copyTextToClipboard } from "../utils/clipboard";
 
 interface ClassAuditModalProps {
   isOpen: boolean;
@@ -389,7 +390,7 @@ ${headerAll}
 ${rowsAll.join('\n')}
 `;
 
-    navigator.clipboard.writeText(markdown);
+    void copyTextToClipboard(markdown);
     setCopiedReport(true);
     setTimeout(() => setCopiedReport(false), 3000);
   };
@@ -791,7 +792,7 @@ ${rowsAll.join('\n')}
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              navigator.clipboard.writeText(item.class_id);
+                              void copyTextToClipboard(item.class_id);
                               setFeedbackMessage({ type: "info", text: `UUID ${item.class_id} copiado!` });
                             }}
                             className="p-0.5 text-zinc-400 hover:text-zinc-700 rounded transition-colors"
@@ -1340,7 +1341,7 @@ ${rowsAll.join('\n')}
                                   </span>
                                   <button
                                     onClick={() => {
-                                      navigator.clipboard.writeText(recoveryInspection.localData.id);
+                                      void copyTextToClipboard(recoveryInspection.localData.id);
                                       setFeedbackMessage({ type: "info", text: `UUID copiado com sucesso!` });
                                     }}
                                     className="p-1 text-zinc-500 hover:text-zinc-800 rounded transition-colors text-[10px] inline-flex items-center space-x-1"
@@ -1529,7 +1530,7 @@ ${rowsAll.join('\n')}
                       <p className="text-xs text-zinc-500 font-mono">ID: {inspectingItem.class_id}</p>
                       <button
                         onClick={() => {
-                          navigator.clipboard.writeText(inspectingItem.class_id);
+                          void copyTextToClipboard(inspectingItem.class_id);
                           setFeedbackMessage({ type: "info", text: `UUID ${inspectingItem.class_id} copiado!` });
                         }}
                         className="p-1 text-zinc-400 hover:text-zinc-700 rounded transition-colors text-[10px] inline-flex items-center space-x-1"
