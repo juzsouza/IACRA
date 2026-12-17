@@ -1,0 +1,33 @@
+name: Validar exportação de agendas
+
+on:
+  push:
+    branches:
+      - feat/agenda-diaria-com-salas-20261217
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/views/Classes.tsx"
+      - "src/components/DailyAgendaExport.tsx"
+      - "src/utils/dailyAgenda.ts"
+      - "src/tests/daily_agenda_export.test.ts"
+      - ".github/workflows/validar-agenda-diaria.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validar-agendas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsx src/tests/daily_agenda_export.test.ts
+      - run: npm run build
