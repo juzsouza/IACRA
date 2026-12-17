@@ -7,6 +7,7 @@ import { VocalRoutineModal } from "../components/VocalRoutineModal";
 import { ClassAuditModal } from "../components/ClassAuditModal";
 import { TeacherGoogleCalendarCard } from "../components/TeacherGoogleCalendarCard";
 import { MobileAgendaView } from "../components/MobileAgendaView";
+import { DailyAgendaExport } from "../components/DailyAgendaExport";
 import {
   Plus,
   Search,
@@ -1677,6 +1678,16 @@ Te esperamos!`;
               Lembretes Automáticos
             </button>
           )}
+          <DailyAgendaExport
+            classes={state.classes}
+            getStudentsForSession={(session) => getSessionStudents(session, state)}
+            getTeacherForSession={(session) => {
+              const group = getGroupForSession(session, state);
+              return state.teachers.find((teacher) => teacher.id === session.teacher_id) ||
+                (group?.teacher_id ? state.teachers.find((teacher) => teacher.id === group.teacher_id) : undefined);
+            }}
+            isGroupSession={(session) => Boolean(getGroupForSession(session, state))}
+          />
           {currentUserProfile?.role === "super_admin" && (
             <button
               onClick={() => openModal()}
