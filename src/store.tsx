@@ -2,7 +2,6 @@ import React, { createContext, useContext, useState, useEffect, useRef, useMemo 
 import { supabase } from "./lib/supabase";
 import { safeGetStorageItem, safeSetJsonStorageItem } from "./utils/safeStorage";
 import { createUuid } from "./utils/uuid";
-import { createClient } from "@supabase/supabase-js";
 import { normalizePhoneNumber, PhoneNormalizationResult } from "./utils/phone";
 import { calculateRaphaelClassCreditValue } from "./utils/raphaelBillingSimulation";
 import { resolveCreditEnrollmentId } from "./utils/raphaelRealBilling";
