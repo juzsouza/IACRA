@@ -91,7 +91,7 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
   WITH actor_profile AS (
     SELECT p.id, p.role
     FROM public.profiles AS p
@@ -123,7 +123,7 @@ AS $
     ),
     false
   );
-$;
+$$;
 
 REVOKE ALL ON FUNCTION app_private.iacra_actor_role() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION app_private.iacra_actor_teacher_id() FROM PUBLIC, anon;
