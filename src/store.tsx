@@ -1814,7 +1814,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         try {
           const { data, error } = await supabase
             .from('profiles')
-            .select('*')
+            .select('id,email,role,teacher_id,created_at,access_status')
             .eq('id', user.id)
             .maybeSingle();
 
@@ -1832,7 +1832,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           try {
             const { data: profileByEmail, error: emailErr } = await supabase
               .from('profiles')
-              .select('*')
+              .select('id,email,role,teacher_id,created_at,access_status')
               .ilike('email', cleanEmail)
               .maybeSingle();
 
@@ -1851,19 +1851,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           }
         }
 
-        // 3. Fallback no cache local em memória (state.profiles)
-        if (!userProfile) {
-          const localById = state.profiles.find(p => p.id === user!.id);
-          if (localById) {
-            userProfile = localById;
-          } else if (cleanEmail) {
-            const localByEmail = state.profiles.find(p => (p.email || '').trim().toLowerCase() === cleanEmail);
-            if (localByEmail) {
-              console.warn(`[AUTH DIAGNÓSTICO] Perfil recuperado de state.profiles por e-mail para ${cleanEmail}.`);
-              userProfile = localByEmail;
-            }
-          }
-        }
+        // 3. Nao inferir nivel de acesso a partir do cache local do navegador.
+        // O perfil autenticado no Supabase e a unica fonte de autorizacao.
 
         // 4. Validação Crítica: Se perfil estiver com acesso bloqueado, revogar sessão imediatamente
         if (userProfile && userProfile.access_status === 'blocked') {
@@ -1879,6 +1868,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         if (userProfile) {
           currentUserProfileRef.current = userProfile;
           setCurrentUserProfile(userProfile);
+
+          // Evitar que dados em cache de outra conta/perfil permaneçam visíveis ao Professor.
+          if (userProfile.role === 'teacher') {
+            setState((s) => ({
+              ...s,
+              students: [],
+              teachers: [],
+              classes: [],
+              transactions: [],
+              financialPlans: [],
+              choirVoiceTypes: [],
+              choirRegistrations: [],
+              choirCollaborators: [],
+              choirRehearsals: [],
+              enrollments: [],
+              discountRules: [],
+              groups: [],
+              prospects: [],
+              profiles: [userProfile!],
+              credits: [],
+              affiliates: [],
+              affiliateReferrals: [],
+              affiliateCommissionRules: [],
+              affiliateClosings: [],
+              affiliateClosingItems: [],
+              competenceBillings: [],
+            }));
+          } else if (userProfile.role === 'admin') {
+            setState((s) => ({
+              ...s,
+              transactions: [],
+              profiles: [userProfile!],
+            }));
+          }
 
           // Se for perfil administrativo, carrega as chaves Pix protegidas
           if (['super_admin', 'admin'].includes(userProfile.role)) {
