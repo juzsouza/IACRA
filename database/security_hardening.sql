@@ -219,6 +219,14 @@ BEGIN
 END;
 $$;
 
+-- O Dashboard de Admin usa os dados consolidados do extrato, mas o menu
+-- Pagamentos/Financeiro continua exclusivo do Super Admin. Por isso o Admin
+-- recebe leitura, sem permissao de alteracao, em transactions.
+CREATE POLICY iacra_admin_read_transactions
+ON public.transactions
+FOR SELECT TO authenticated
+USING (app_private.iacra_actor_role() = 'admin');
+
 CREATE POLICY iacra_admin_read_financial_plans
 ON public.financial_plans
 FOR SELECT TO authenticated
