@@ -246,7 +246,6 @@ DECLARE
     'class_google_events',
     'class_students',
     'classes',
-    'competence_billings',
     'credits',
     'enrollments',
     'groups',
