@@ -99,11 +99,14 @@ GRANT EXECUTE ON FUNCTION app_private.iacra_teacher_can_access_student(text) TO 
 -- O link publico de matricula continuara funcionando por meio dos RPCs abaixo.
 -- ---------------------------------------------------------------------------
 
-REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;
-REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon;
+-- Remover grants antigos e reconstruir somente os privilegios necessarios.
+-- Isso tambem retira TRUNCATE, REFERENCES e TRIGGER de authenticated;
+-- essas operacoes nao sao limitadas por politicas RLS.
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
 
 -- O front-end autenticado continua usando a Data API; as RLS abaixo limitam
--- quais registros cada perfil pode consultar ou alterar.
+-- as linhas e operacoes que cada perfil pode utilizar.
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
 
