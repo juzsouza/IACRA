@@ -27,8 +27,12 @@ SET search_path = ''
 AS $$
   SELECT p.role
   FROM public.profiles AS p
-  WHERE p.id = (SELECT auth.uid())::text
+  WHERE (
+      p.id = (SELECT auth.uid())::text
+      OR lower(p.email) = lower((SELECT auth.jwt() ->> 'email'))
+    )
     AND (p.access_status IS NULL OR p.access_status = 'active')
+  ORDER BY (p.id = (SELECT auth.uid())::text) DESC
   LIMIT 1;
 $$;
 
@@ -41,9 +45,13 @@ SET search_path = ''
 AS $$
   SELECT p.teacher_id
   FROM public.profiles AS p
-  WHERE p.id = (SELECT auth.uid())::text
+  WHERE (
+      p.id = (SELECT auth.uid())::text
+      OR lower(p.email) = lower((SELECT auth.jwt() ->> 'email'))
+    )
     AND p.role = 'teacher'
     AND (p.access_status IS NULL OR p.access_status = 'active')
+  ORDER BY (p.id = (SELECT auth.uid())::text) DESC
   LIMIT 1;
 $$;
 
@@ -226,7 +234,10 @@ USING (app_private.iacra_actor_role() = 'admin');
 CREATE POLICY iacra_user_read_own_profile
 ON public.profiles
 FOR SELECT TO authenticated
-USING (id = (SELECT auth.uid())::text);
+USING (
+  id = (SELECT auth.uid())::text
+  OR lower(email) = lower((SELECT auth.jwt() ->> 'email'))
+);
 
 -- ---------------------------------------------------------------------------
 -- 5. Professor: leitura apenas dos proprios alunos, turmas, matriculas, aulas
