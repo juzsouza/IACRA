@@ -32,20 +32,10 @@ export const Profiles: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [resetEmailStatus, setResetEmailStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
 
-  const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({});
   const [newDirectPassword, setNewDirectPassword] = useState("");
-  const [directResetStatus, setDirectResetStatus] = useState<'idle' | 'loading' | 'success' | 'error' | 'missing_rpc'>('idle');
+  const [directResetStatus, setDirectResetStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [rpcErrorText, setRpcErrorText] = useState("");
-  const [copiedSql, setCopiedSql] = useState(false);
-  const [copiedRlsSql, setCopiedRlsSql] = useState(false);
-  const [showRlsCard, setShowRlsCard] = useState(false);
 
-  const togglePasswordVisibility = (id: string) => {
-    setVisiblePasswords(prev => ({
-      ...prev,
-      [id]: !prev[id]
-    }));
-  };
 
   const getRoleBadge = (role: string) => {
     switch (role) {
@@ -149,7 +139,6 @@ export const Profiles: React.FC = () => {
     setNewDirectPassword("");
     setDirectResetStatus('idle');
     setRpcErrorText("");
-    setCopiedSql(false);
     if (profile) {
       setEditingProfile(profile);
       setFormData({
@@ -265,182 +254,6 @@ export const Profiles: React.FC = () => {
         </div>
       </div>
 
-      {/* RLS & Database Permission Policy Card */}
-      <div className="bg-white border border-indigo-150 rounded-2xl p-5 shadow-sm space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-indigo-50 text-indigo-700 rounded-xl">
-              <Database className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-zinc-900">
-                Políticas de Permissões RLS (Supabase Row Level Security)
-              </h2>
-              <p className="text-xs text-zinc-500">
-                Garante que Professores e Administradores consigam salvar relatórios, condutas vocais e presenças no banco de dados.
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={() => setShowRlsCard(!showRlsCard)}
-            className="flex items-center space-x-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl transition-colors"
-          >
-            <span>{showRlsCard ? "Ocultar Script SQL" : "Ver Script de Correção SQL"}</span>
-            {showRlsCard ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          </button>
-        </div>
-
-        {showRlsCard && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="space-y-3 pt-3 border-t border-zinc-100"
-          >
-            <div className="text-xs text-zinc-600 leading-relaxed bg-zinc-50 p-3.5 rounded-xl border border-zinc-150 space-y-1.5">
-              <p className="font-semibold text-zinc-800">
-                💡 Se os professores ou admins receberem erro de permissão ao salvar relatórios de aulas:
-              </p>
-              <p>
-                Isso ocorre quando o Supabase possui políticas de segurança RLS antigas bloqueando comandos <code>UPDATE</code> ou <code>INSERT</code> na tabela <code>classes</code> e <code>class_students</code>.
-              </p>
-              <p>
-                Para solucionar de forma definitiva, copie o script SQL abaixo e execute-o no <strong>SQL Editor</strong> do seu painel Supabase:
-              </p>
-            </div>
-
-            <div className="relative">
-              <pre className="bg-zinc-900 text-zinc-100 p-3.5 rounded-xl font-mono text-[11px] overflow-x-auto max-h-60 leading-relaxed">
-{`-- Habilitar RLS e aplicar permissões para todas as tabelas (classes, relatórios, alunos)
-ALTER TABLE IF EXISTS public.students ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.teachers ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.classes ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.enrollments ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.class_students ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.transactions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.groups ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.financial_plans ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.financial_discount_rules ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.choir_voice_types ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.choir_registrations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.teacher_choir_payments ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.choir_collaborators ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.choir_rehearsals ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.academic_calendar ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.prospects ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.profiles ENABLE ROW LEVEL SECURITY;
-
-ALTER TABLE IF EXISTS public.profiles ADD COLUMN IF NOT EXISTS created_at timestamp with time zone DEFAULT timezone('utc'::text, now());
-ALTER TABLE IF EXISTS public.profiles ALTER COLUMN created_at SET DEFAULT timezone('utc'::text, now());
-ALTER TABLE IF EXISTS public.choir_registrations ADD COLUMN IF NOT EXISTS active boolean DEFAULT true;
-ALTER TABLE IF EXISTS public.groups ADD COLUMN IF NOT EXISTS status text DEFAULT 'active';
-UPDATE public.groups SET status = 'active' WHERE status IS NULL;
-
-DO $$
-DECLARE
-  tbl_name text;
-  pol_name text;
-  tables text[] := ARRAY[
-    'students', 'teachers', 'classes', 'enrollments', 'class_students',
-    'transactions', 'groups', 'financial_plans', 'financial_discount_rules',
-    'choir_voice_types', 'choir_registrations', 'teacher_choir_payments',
-    'choir_collaborators', 'choir_rehearsals', 'academic_calendar',
-    'prospects', 'profiles'
-  ];
-BEGIN
-  FOREACH tbl_name IN ARRAY tables LOOP
-    FOR pol_name IN (
-      SELECT policyname FROM pg_policies WHERE schemaname = 'public' AND tablename = tbl_name
-    ) LOOP
-      EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', pol_name, tbl_name);
-    END LOOP;
-    EXECUTE format('CREATE POLICY "Allow all" ON public.%I FOR ALL USING (true) WITH CHECK (true)', tbl_name);
-  END LOOP;
-END $$;
-
-GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
-GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role;
-GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;
-GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;`}
-              </pre>
-
-              <button
-                type="button"
-                onClick={() => {
-                  void copyTextToClipboard(`-- Habilitar RLS e aplicar permissões para todas as tabelas (classes, relatórios, alunos)
-ALTER TABLE IF EXISTS public.students ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.teachers ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.classes ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.enrollments ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.class_students ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.transactions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.groups ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.financial_plans ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.financial_discount_rules ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.choir_voice_types ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.choir_registrations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.teacher_choir_payments ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.choir_collaborators ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.choir_rehearsals ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.academic_calendar ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.prospects ENABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.profiles ENABLE ROW LEVEL SECURITY;
-
-ALTER TABLE IF EXISTS public.profiles ADD COLUMN IF NOT EXISTS created_at timestamp with time zone DEFAULT timezone('utc'::text, now());
-ALTER TABLE IF EXISTS public.profiles ALTER COLUMN created_at SET DEFAULT timezone('utc'::text, now());
-ALTER TABLE IF EXISTS public.choir_registrations ADD COLUMN IF NOT EXISTS active boolean DEFAULT true;
-ALTER TABLE IF EXISTS public.groups ADD COLUMN IF NOT EXISTS status text DEFAULT 'active';
-UPDATE public.groups SET status = 'active' WHERE status IS NULL;
-
-DO $$
-DECLARE
-  tbl_name text;
-  pol_name text;
-  tables text[] := ARRAY[
-    'students', 'teachers', 'classes', 'enrollments', 'class_students',
-    'transactions', 'groups', 'financial_plans', 'financial_discount_rules',
-    'choir_voice_types', 'choir_registrations', 'teacher_choir_payments',
-    'choir_collaborators', 'choir_rehearsals', 'academic_calendar',
-    'prospects', 'profiles'
-  ];
-BEGIN
-  FOREACH tbl_name IN ARRAY tables LOOP
-    FOR pol_name IN (
-      SELECT policyname FROM pg_policies WHERE schemaname = 'public' AND tablename = tbl_name
-    ) LOOP
-      EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', pol_name, tbl_name);
-    END LOOP;
-    EXECUTE format('CREATE POLICY "Allow all" ON public.%I FOR ALL USING (true) WITH CHECK (true)', tbl_name);
-  END LOOP;
-END $$;
-
-GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
-GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role;
-GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;
-GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;`);
-                  setCopiedRlsSql(true);
-                  setTimeout(() => setCopiedRlsSql(false), 2500);
-                }}
-                className="absolute right-3 top-3 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg text-xs flex items-center space-x-1.5 shadow transition-colors"
-                title="Copiar script SQL RLS"
-              >
-                {copiedRlsSql ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-300" />
-                    <span>Copiado com Sucesso!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Copiar Script RLS</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </div>
-
       {/* Profiles Table */}
       <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
         <div className="p-4 border-b border-zinc-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -500,14 +313,13 @@ GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;
                 <th className="px-6 py-3.5 bg-zinc-50 min-w-[190px] whitespace-nowrap">Professor Associado</th>
                 <th className="px-6 py-3.5 bg-zinc-50 min-w-[150px] whitespace-nowrap">Status do Professor</th>
                 <th className="px-6 py-3.5 bg-zinc-50 min-w-[160px] whitespace-nowrap">Status do Acesso</th>
-                <th className="px-6 py-3.5 bg-zinc-50 min-w-[150px] whitespace-nowrap">Senha Provisória</th>
                 <th className="px-6 py-3.5 bg-zinc-50 text-right min-w-[210px] whitespace-nowrap sticky right-0">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 text-sm">
               {filteredProfiles.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-zinc-500">
+                  <td colSpan={6} className="px-6 py-12 text-center text-zinc-500">
                     <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-zinc-100 mb-3 text-zinc-400">
                       <User className="w-6 h-6" />
                     </div>
@@ -596,28 +408,6 @@ GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;
                         )}
                       </td>
 
-                      <td className="px-6 py-4">
-                        {p.temp_password ? (
-                          <div className="flex items-center space-x-2">
-                            <span className="font-mono text-xs bg-zinc-100 px-2 py-1 rounded select-all">
-                              {visiblePasswords[p.id] ? p.temp_password : "••••••"}
-                            </span>
-                            <button
-                              onClick={() => togglePasswordVisibility(p.id)}
-                              className="p-1 hover:bg-zinc-200 rounded text-zinc-500 transition-colors"
-                              title={visiblePasswords[p.id] ? "Ocultar" : "Mostrar"}
-                            >
-                              {visiblePasswords[p.id] ? (
-                                <EyeOff className="w-3.5 h-3.5" />
-                              ) : (
-                                <Eye className="w-3.5 h-3.5" />
-                              )}
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-zinc-400 text-xs italic">Não registrada</span>
-                        )}
-                      </td>
                       <td className="px-6 py-4 text-right whitespace-nowrap min-w-[210px]">
                         <div className="flex items-center justify-end space-x-2">
                           {p.access_status === "blocked" ? (
@@ -762,6 +552,9 @@ GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;
                       <Shield className="w-4 h-4" />
                       <span>Gerenciamento de Senha</span>
                     </div>
+                    <p className="text-xs text-zinc-500">A nova senha é enviada diretamente ao Supabase Auth e não fica armazenada no cadastro do usuário.</p>
+                    <div className="border-t border-zinc-100 pt-3 space-y-3">
+                    </div>
 
                     <div className="border-t border-zinc-100 pt-3 space-y-3">
                       {/* Option 1: Direct update */}
@@ -771,7 +564,8 @@ GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;
                         </label>
                         <div className="flex space-x-2">
                           <input
-                            type="text"
+                            type="password"
+                            autoComplete="new-password"
                             placeholder="Nova senha (mín. 6 caracteres)"
                             value={newDirectPassword}
                             onChange={(e) => setNewDirectPassword(e.target.value)}
@@ -782,35 +576,37 @@ GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;
                             type="button"
                             disabled={newDirectPassword.length < 6 || directResetStatus === 'loading'}
                             onClick={async () => {
-                              if (newDirectPassword.length < 6) return;
+                              if (newDirectPassword.length < 6 || directResetStatus === 'loading') return;
                               setDirectResetStatus('loading');
                               setRpcErrorText("");
                               try {
-                                // 1. Attempt to call RPC
-                                const { data, error: rpcErr } = await supabase.rpc('admin_reset_user_password', {
-                                  target_user_id: editingProfile.id,
-                                  new_password: newDirectPassword
+                                const { data: { session } } = await supabase.auth.getSession();
+                                if (!session?.access_token) {
+                                  throw new Error('Sua sessão expirou. Entre novamente no IACRA.');
+                                }
+
+                                const response = await fetch('/api/admin/reset-user-password', {
+                                  method: 'POST',
+                                  headers: {
+                                    'Content-Type': 'application/json',
+                                    'Authorization': `Bearer ${session.access_token}`,
+                                  },
+                                  body: JSON.stringify({
+                                    target_user_id: editingProfile.id,
+                                    new_password: newDirectPassword,
+                                  }),
                                 });
-
-                                if (rpcErr) {
-                                  setDirectResetStatus('missing_rpc');
-                                  setRpcErrorText(rpcErr.message);
-                                  return;
+                                const result = await response.json().catch(() => ({}));
+                                if (!response.ok || result.success !== true) {
+                                  throw new Error(result.error || 'Não foi possível alterar a senha.');
                                 }
 
-                                const response = data as any;
-                                if (response && response.success === false) {
-                                  throw new Error(response.message || 'Erro na redefinição.');
-                                }
-
-                                // 2. Update the local state & profiles table
-                                await updateProfile(editingProfile.id, { temp_password: newDirectPassword });
                                 setDirectResetStatus('success');
                                 setNewDirectPassword("");
                               } catch (err: any) {
-                                console.error('Error in direct password reset:', err);
+                                console.error('Error in secure password reset:', err);
                                 setDirectResetStatus('error');
-                                setRpcErrorText(err.message || 'Erro desconhecido ao tentar alterar senha.');
+                                setRpcErrorText(err.message || 'Erro desconhecido ao alterar a senha.');
                               }
                             }}
                             className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-xs transition-colors shadow-sm disabled:opacity-40"
@@ -821,7 +617,7 @@ GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;
                         
                         {directResetStatus === 'success' && (
                           <p className="text-xs text-emerald-600 font-semibold mt-1">
-                            ✅ Senha alterada e anotada com sucesso!
+                            Senha alterada. Por segurança, ela não fica salva nem visível no cadastro.
                           </p>
                         )}
                         {directResetStatus === 'error' && (
@@ -830,189 +626,7 @@ GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;
                           </p>
                         )}
                         
-                        {/* Missing RPC Instructions */}
-                        {directResetStatus === 'missing_rpc' && (
-                          <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2 text-zinc-700">
-                            <div className="flex items-center space-x-1.5 font-bold text-amber-800 text-xs">
-                              <span>⚠️ Executar Script SQL no Supabase</span>
-                            </div>
-                            <p className="text-[11px] leading-relaxed text-zinc-600">
-                              Para o Super Admin alterar senhas diretamente no banco Supabase (sem depender de confirmações de e-mail), execute a função abaixo no <strong>SQL Editor</strong> do seu projeto Supabase:
-                            </p>
-                            
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                setDirectResetStatus('loading');
-                                try {
-                                  // Just update the profile annotation
-                                  await updateProfile(editingProfile.id, { temp_password: newDirectPassword });
-                                  setDirectResetStatus('success');
-                                  setNewDirectPassword("");
-                                } catch (err: any) {
-                                  setDirectResetStatus('error');
-                                  setRpcErrorText(err.message || 'Erro ao anotar.');
-                                }
-                              }}
-                              className="w-full py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[11px] font-bold transition-colors shadow-sm"
-                            >
-                              Salvar como "Anotação de Senha" no Perfil
-                            </button>
 
-                            <div className="mt-2 space-y-2 text-left">
-                              <p className="text-[10px] font-semibold text-zinc-600">
-                                Script SQL para rodar no Supabase SQL Editor:
-                              </p>
-                              <div className="relative">
-                                <pre className="bg-zinc-900 text-zinc-100 p-2.5 rounded-lg font-mono text-[9px] overflow-x-auto max-h-40 leading-relaxed">
-                                  {`ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS temp_password text;
-CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
-
-CREATE OR REPLACE FUNCTION public.admin_reset_user_password(
-  target_user_id text,
-  new_password text
-)
-RETURNS jsonb
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, auth, extensions
-AS $$
-DECLARE
-  caller_role text;
-  uuid_target uuid;
-  hashed_pwd text;
-BEGIN
-  SELECT role INTO caller_role FROM public.profiles WHERE id = auth.uid()::text;
-  IF caller_role IS NULL OR caller_role != 'super_admin' THEN
-    RETURN jsonb_build_object('success', false, 'message', 'Apenas Super Admins podem redefinir senhas.');
-  END IF;
-
-  BEGIN
-    uuid_target := target_user_id::uuid;
-  EXCEPTION WHEN OTHERS THEN
-    RETURN jsonb_build_object('success', false, 'message', 'ID de usuário inválido.');
-  END;
-
-  BEGIN
-    hashed_pwd := extensions.crypt(new_password, extensions.gen_salt('bf', 10));
-  EXCEPTION WHEN OTHERS THEN
-    BEGIN
-      hashed_pwd := crypt(new_password, gen_salt('bf', 10));
-    EXCEPTION WHEN OTHERS THEN
-      RETURN jsonb_build_object('success', false, 'message', 'Extensão pgcrypto ausente no Supabase.');
-    END;
-  END;
-
-  UPDATE auth.users 
-  SET encrypted_password = hashed_pwd,
-      email_confirmed_at = COALESCE(email_confirmed_at, now()),
-      updated_at = now()
-  WHERE id = uuid_target;
-
-  BEGIN
-    UPDATE public.profiles 
-    SET temp_password = new_password 
-    WHERE id = target_user_id;
-  EXCEPTION WHEN OTHERS THEN
-    -- Ignorar caso a coluna temp_password ainda não exista
-    NULL;
-  END;
-
-  RETURN jsonb_build_object('success', true, 'message', 'Senha alterada com sucesso.');
-EXCEPTION WHEN OTHERS THEN
-  RETURN jsonb_build_object('success', false, 'message', SQLERRM);
-END;
-$$;
-
-GRANT EXECUTE ON FUNCTION public.admin_reset_user_password(text, text) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.admin_reset_user_password(text, text) TO service_role;`}
-                                </pre>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    void copyTextToClipboard(`ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS temp_password text;
-CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
-
-CREATE OR REPLACE FUNCTION public.admin_reset_user_password(
-  target_user_id text,
-  new_password text
-)
-RETURNS jsonb
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, auth, extensions
-AS $$
-DECLARE
-  caller_role text;
-  uuid_target uuid;
-  hashed_pwd text;
-BEGIN
-  SELECT role INTO caller_role FROM public.profiles WHERE id = auth.uid()::text;
-  IF caller_role IS NULL OR caller_role != 'super_admin' THEN
-    RETURN jsonb_build_object('success', false, 'message', 'Apenas Super Admins podem redefinir senhas.');
-  END IF;
-
-  BEGIN
-    uuid_target := target_user_id::uuid;
-  EXCEPTION WHEN OTHERS THEN
-    RETURN jsonb_build_object('success', false, 'message', 'ID de usuário inválido.');
-  END;
-
-  BEGIN
-    hashed_pwd := extensions.crypt(new_password, extensions.gen_salt('bf', 10));
-  EXCEPTION WHEN OTHERS THEN
-    BEGIN
-      hashed_pwd := crypt(new_password, gen_salt('bf', 10));
-    EXCEPTION WHEN OTHERS THEN
-      RETURN jsonb_build_object('success', false, 'message', 'Extensão pgcrypto ausente no Supabase.');
-    END;
-  END;
-
-  UPDATE auth.users 
-  SET encrypted_password = hashed_pwd,
-      email_confirmed_at = COALESCE(email_confirmed_at, now()),
-      updated_at = now()
-  WHERE id = uuid_target;
-
-  BEGIN
-    UPDATE public.profiles 
-    SET temp_password = new_password 
-    WHERE id = target_user_id;
-  EXCEPTION WHEN OTHERS THEN
-    -- Ignorar caso a coluna temp_password ainda não exista
-    NULL;
-  END;
-
-  RETURN jsonb_build_object('success', true, 'message', 'Senha alterada com sucesso.');
-EXCEPTION WHEN OTHERS THEN
-  RETURN jsonb_build_object('success', false, 'message', SQLERRM);
-END;
-$$;
-
-GRANT EXECUTE ON FUNCTION public.admin_reset_user_password(text, text) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.admin_reset_user_password(text, text) TO service_role;`);
-                                    setCopiedSql(true);
-                                    setTimeout(() => setCopiedSql(false), 2000);
-                                  }}
-                                  className="absolute right-2 top-2 px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded text-[10px] flex items-center space-x-1 shadow transition-colors"
-                                  title="Copiar código SQL"
-                                >
-                                  {copiedSql ? (
-                                    <>
-                                      <Check className="w-3 h-3 text-emerald-300" />
-                                      <span>Copiado!</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Copy className="w-3 h-3" />
-                                      <span>Copiar SQL</span>
-                                    </>
-                                  )}
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        )}
                       </div>
                     </div>
                   </div>
