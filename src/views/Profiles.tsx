@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { createUuid } from "../utils/uuid";
-import { Plus, Search, Edit2, Trash2, X, Shield, User, GraduationCap, Eye, EyeOff, Copy, Check, Database, CheckCircle2, ChevronDown, ChevronUp, Lock, Unlock, UserCheck, UserX, AlertTriangle, AlertCircle } from "lucide-react";
+import { Plus, Search, Edit2, Trash2, X, Shield, User, GraduationCap, Copy, Check, CheckCircle2, Lock, Unlock, UserCheck, UserX, AlertTriangle, AlertCircle } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { useAppStore, UserProfile } from "../store";
 import { supabase } from "../lib/supabase";
@@ -553,9 +553,6 @@ export const Profiles: React.FC = () => {
                       <span>Gerenciamento de Senha</span>
                     </div>
                     <p className="text-xs text-zinc-500">A nova senha é enviada diretamente ao Supabase Auth e não fica armazenada no cadastro do usuário.</p>
-                    <div className="border-t border-zinc-100 pt-3 space-y-3">
-                    </div>
-
                     <div className="border-t border-zinc-100 pt-3 space-y-3">
                       {/* Option 1: Direct update */}
                       <div>
