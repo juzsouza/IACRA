@@ -384,7 +384,7 @@ BEGIN
 
   IF p_class_id IS NULL OR length(p_class_id) = 0
      OR p_report IS NULL OR length(p_report) > 100000
-     OR p_status NOT IN ('scheduled', 'completed') THEN
+     OR p_status IS NULL OR p_status NOT IN ('scheduled', 'completed') THEN
     RAISE EXCEPTION 'invalid_report_payload' USING ERRCODE = '22023';
   END IF;
 
