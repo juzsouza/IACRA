@@ -46,16 +46,17 @@ adminRouter.post('/create-or-resolve-user', async (req, res) => {
     }
 
     // 2. Validar que solicitante é super_admin
-    const { data: callerProfile } = await userClient
+    const { data: callerProfile, error: profileErr } = await userClient
       .from('profiles')
-      .select('role')
+      .select('role,access_status')
       .eq('id', callerUser.id)
       .maybeSingle();
 
-    if (!callerProfile || callerProfile.role !== 'super_admin') {
+    if (profileErr || !callerProfile || callerProfile.role !== 'super_admin' ||
+        (callerProfile.access_status && callerProfile.access_status !== 'active')) {
       return res.status(403).json({
         success: false,
-        error: 'Permissão negada. Apenas Super Administradores podem criar ou sincronizar usuários.'
+        error: 'Permissão negada. Apenas um Super Admin com acesso ativo pode criar ou sincronizar usuários.'
       });
     }
 
