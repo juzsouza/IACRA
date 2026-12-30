@@ -683,7 +683,6 @@ export type UserProfile = {
   email: string;
   role: "super_admin" | "admin" | "teacher";
   teacher_id?: string;
-  temp_password?: string;
   access_status?: 'active' | 'blocked';
   created_at?: string;
 };
@@ -3381,7 +3380,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
 
         let profiles: any[] = [];
         try {
-          const { data, error } = await supabase.from('profiles').select('*');
+          const { data, error } = await supabase.from('profiles').select('id,email,role,teacher_id,created_at,access_status');
           if (error) {
             console.warn('Could not load profiles from Supabase:', error.message);
           } else {
@@ -4196,12 +4195,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
             }
           }
 
-          const baseProfiles = profiles.length > 0
-            ? profiles.map((p: any) => {
-                const local = s.profiles.find((lp: any) => lp.id === p.id);
-                return local && local.temp_password && !p.temp_password ? { ...p, temp_password: local.temp_password } : p;
-              })
-            : s.profiles;
+          // Nunca recuperar senhas de versões antigas do cache local.
+          const baseProfiles = (profiles.length > 0 ? profiles : s.profiles).map((p: any) => {
+            const { temp_password: _discardedPassword, ...safeProfile } = p || {};
+            return safeProfile;
+          });
 
           // Deduplicação canônica por profile.id (fonte da verdade: public.profiles)
           const uniqueProfiles = Array.from(
@@ -5292,6 +5290,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         return { success: false, pending: false, error: "Aula não encontrada no estado local" };
       }
 
+      const isTeacherReportSave = currentUserProfile?.role === 'teacher';
+      if (isTeacherReportSave) {
+        const allowedTeacherFields = new Set(['report', 'vocal_routine', 'attendance', 'student_ids', 'status']);
+        const forbiddenField = Object.keys(updates).find(key => !allowedTeacherFields.has(key));
+        if (forbiddenField) {
+          return { success: false, pending: false, error: 'Professores só podem salvar relatórios e presenças das próprias aulas.' };
+        }
+        if (!currentUserProfile.teacher_id || currentClass.teacher_id !== currentUserProfile.teacher_id) {
+          return { success: false, pending: false, error: 'Você só pode preencher relatórios das suas próprias aulas.' };
+        }
+        if (updates.status && !['scheduled', 'completed'].includes(updates.status)) {
+          return { success: false, pending: false, error: 'O relatório não pode alterar o cancelamento ou a programação da aula.' };
+        }
+      }
+
       // Impedir transferência de aula para um professor inativo
       if (updates.teacher_id && updates.teacher_id !== currentClass.teacher_id) {
         const targetTeacher = state.teachers.find(t => t.id === updates.teacher_id);
@@ -5319,7 +5332,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         ? (updates.attendance as Record<string, "present" | "absent">)
         : (Object.keys(parsed.attendance).length > 0 ? (parsed.attendance as Record<string, "present" | "absent">) : (currentClass.attendance || {}));
 
-      const finalStudentIds = updates.student_ids !== undefined ? updates.student_ids : currentClass.student_ids;
+      const finalStudentIds = isTeacherReportSave ? currentClass.student_ids : (updates.student_ids !== undefined ? updates.student_ids : currentClass.student_ids);
       const hasAttendance = finalAttendance && Object.keys(finalAttendance).length > 0;
       const isMakeupNoteOnly = (cleanNewReport || "").trim().startsWith("Aula de reposição") || (currentClass.title || "").toLowerCase().includes("reposição") || (currentClass.title || "").toLowerCase().includes("reposicao") || (updates.title || "").toLowerCase().includes("reposição") || (updates.title || "").toLowerCase().includes("reposicao");
       const hasReport = (cleanNewReport && cleanNewReport.trim().length > 0 && !cleanNewReport.trim().startsWith("Aula de reposição")) || (cleanNewVocalRoutine && cleanNewVocalRoutine.length > 0);
@@ -5401,26 +5414,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       let confirmedData: any = null;
 
       try {
-        const { data: updateRes, error: updErr } = await supabase
-          .from('classes')
-          .update(dbClass)
-          .eq('id', id)
-          .select('id, date, start_time, end_time, teacher_id, group_id, status, report, allow_makeup, makeup_scheduled');
+        if (isTeacherReportSave) {
+          const { data: reportResult, error: reportError } = await supabase.rpc('iacra_teacher_save_class_report', {
+            p_class_id: id,
+            p_report: dbReport,
+            p_status: mergedClass.status,
+          });
+          if (reportError) {
+            console.error(`[CLASS SYNC] Teacher report save failed for class ${id}:`, reportError);
+            throw reportError;
+          }
+          if (!reportResult || reportResult.id !== id) {
+            throw new Error('O servidor não confirmou o salvamento do relatório.');
+          }
+          confirmedData = reportResult;
+        } else {
+          const { data: updateRes, error: updErr } = await supabase
+            .from('classes')
+            .update(dbClass)
+            .eq('id', id)
+            .select('id, date, start_time, end_time, teacher_id, group_id, status, report, allow_makeup, makeup_scheduled');
 
-        if (updErr) {
-          console.error(`[CLASS SYNC] Supabase update failed for class ${id}:`, updErr);
-          throw updErr;
+          if (updErr) {
+            console.error(`[CLASS SYNC] Supabase update failed for class ${id}:`, updErr);
+            throw updErr;
+          }
+
+          if (!updateRes || updateRes.length === 0) {
+            console.error(`[CLASS SYNC] Class ${id} does not exist on Supabase for update`);
+            throw new Error(`A aula não existe no servidor Supabase. O registro pode ter sido excluído.`);
+          }
+
+          confirmedData = updateRes[0];
         }
 
-        if (!updateRes || updateRes.length === 0) {
-          console.error(`[CLASS SYNC] Class ${id} does not exist on Supabase for update`);
-          throw new Error(`A aula não existe no servidor Supabase. O registro pode ter sido excluído.`);
-        }
-
-        confirmedData = updateRes[0];
-
-        // STEP 3: Sync class_students if student_ids was updated
-        if (updates.student_ids !== undefined) {
+        // STEP 3: Teacher report saves cannot change class membership.
+        if (!isTeacherReportSave && updates.student_ids !== undefined) {
           try {
             await supabase.from('class_students').delete().eq('class_id', id);
             const existingStudentIds = new Set(state.students.map(s => s.id));
@@ -5474,18 +5503,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         setState((s) => {
           const updatedList = s.classes.map((c) => (c.id === id ? mergedClass : c));
 
-          // Reconcile credit for this specific class
-          const calc = calculateRaphaelClassCreditValue(
-            mergedClass,
-            s.enrollments,
-            s.financialPlans,
-            s.groups,
-            s.teachers
-          );
           const updatedCredits = [...(s.credits || [])];
-          const existingIdx = updatedCredits.findIndex((c) => c.source_class_id === id);
+          if (!isTeacherReportSave) {
+            // Reconcile credit for this specific class. Report-only teacher saves never touch credits.
+            const calc = calculateRaphaelClassCreditValue(
+              mergedClass,
+              s.enrollments,
+              s.financialPlans,
+              s.groups,
+              s.teachers
+            );
+            const existingIdx = updatedCredits.findIndex((c) => c.source_class_id === id);
 
-          if (calc.isEligible) {
+            if (calc.isEligible) {
             if (existingIdx !== -1) {
               updatedCredits[existingIdx] = {
                 ...updatedCredits[existingIdx],
@@ -5512,11 +5542,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
                 notes: `Crédito gerado pelo cancelamento da aula de ${mergedClass.date} (Professor Raphael)`,
               });
             }
-          } else if (existingIdx !== -1 && updatedCredits[existingIdx].status === "available") {
-            updatedCredits[existingIdx] = {
-              ...updatedCredits[existingIdx],
-              status: "cancelled",
-            };
+            } else if (existingIdx !== -1 && updatedCredits[existingIdx].status === "available") {
+              updatedCredits[existingIdx] = {
+                ...updatedCredits[existingIdx],
+                status: "cancelled",
+              };
+            }
           }
 
           return { ...s, classes: updatedList, credits: updatedCredits };
@@ -5538,10 +5569,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
 
         console.log(`[CLASS SYNC] Local state updated & pending sync removed for class ${id}`);
 
-        // Disparo assíncrono e NÃO-BLOQUEANTE para Google Calendar (atualização ou cancelamento em segundo plano)
+        // Relatório e presença não alteram a programação do Google Calendar.
         let googleSyncPromise: Promise<SyncResult> | undefined = undefined;
-        try {
-          const prevTeacherId = currentClass.teacher_id;
+        if (!isTeacherReportSave) {
+          try {
+            const prevTeacherId = currentClass.teacher_id;
           const studentNames = (mergedClass.student_ids || [])
             .map(sid => state.students.find(s => s.id === sid)?.name)
             .filter(Boolean) as string[];
@@ -5598,8 +5630,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
             return { synced: false, actionTaken: 'network_error', eventId: null, googleEventId: null, error: e?.message };
           });
           inFlightGoogleSyncRef.current.set(id, googleSyncPromise);
-        } catch (syncErr) {
-          console.warn('[GoogleSync] Falha ao disparar atualização em segundo plano:', syncErr);
+          } catch (syncErr) {
+            console.warn('[GoogleSync] Falha ao disparar atualização em segundo plano:', syncErr);
+          }
         }
 
         return { success: true, pending: false, googleSyncPromise };
@@ -6641,211 +6674,89 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   const addProfile = async (profile: UserProfile, password?: string) => {
-    // 1. Validar permissão: SOMENTE super_admin pode criar usuários/logins
     if (currentUserProfile?.role !== 'super_admin') {
       const err = 'Permissão negada. Apenas Super Administradores podem criar novos usuários e credenciais de acesso.';
       setGlobalError(err);
       throw new Error(err);
     }
 
-    let finalProfile: UserProfile = { ...profile };
-    const cleanEmail = (profile.email || "").trim().toLowerCase();
-    finalProfile.email = cleanEmail;
-    finalProfile.access_status = profile.access_status || 'active';
-
-    // 1. Tentar primeiro criação e sincronização via backend Admin API oficial
-    // para garantir que public.profiles.id === auth.users.id
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.access_token) {
-        const response = await fetch('/api/admin/create-or-resolve-user', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${session.access_token}`
-          },
-          body: JSON.stringify({
-            email: cleanEmail,
-            password: password,
-            role: finalProfile.role,
-            teacher_id: finalProfile.teacher_id,
-          })
-        });
-
-        if (response.ok) {
-          const resJson = await response.json();
-          if (resJson.success && resJson.authUserId) {
-            finalProfile.id = resJson.authUserId;
-            if (resJson.profile) {
-              finalProfile = { ...resJson.profile, ...finalProfile, id: resJson.authUserId };
-            }
-            setState((s) => ({
-              ...s,
-              profiles: [...s.profiles.filter((p) => p.id !== finalProfile.id && (p.email || "").trim().toLowerCase() !== cleanEmail), finalProfile],
-            }));
-            return;
-          }
-        }
-      }
-    } catch (apiErr) {
-      console.warn('[ADMIN API] Nota: endpoint server-side não respondeu, prosseguindo com fluxo direto:', apiErr);
+    const cleanEmail = (profile.email || '').trim().toLowerCase();
+    if (!cleanEmail || !password || password.length < 6) {
+      throw new Error('Informe um e-mail válido e uma senha de no mínimo 6 caracteres.');
     }
 
-    // 2. Check if profile with this email already exists in local state
-    const existingInState = state.profiles.find(p => (p.email || "").trim().toLowerCase() === cleanEmail);
-    if (existingInState) {
-      finalProfile = {
-        ...existingInState,
-        ...profile,
-        id: existingInState.id,
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) {
+      throw new Error('Sua sessão expirou. Entre novamente no IACRA.');
+    }
+
+    const response = await fetch('/api/admin/create-or-resolve-user', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({
         email: cleanEmail,
-      };
-    } else {
-      // 2. Check if profile already exists in Supabase public.profiles table
-      try {
-        const { data: existingDbProfiles } = await supabase
-          .from('profiles')
-          .select('*')
-          .ilike('email', cleanEmail);
+        password,
+        role: profile.role,
+        teacher_id: profile.role === 'teacher' ? profile.teacher_id : null,
+      }),
+    });
 
-        if (existingDbProfiles && existingDbProfiles.length > 0) {
-          const dbProfile = existingDbProfiles[0];
-          finalProfile = {
-            ...dbProfile,
-            ...profile,
-            id: dbProfile.id,
-            email: cleanEmail,
-          };
-        }
-      } catch (checkErr: any) {
-        console.warn('DB profile check warning:', checkErr);
-      }
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.success !== true || !result.authUserId) {
+      throw new Error(result.error || 'Não foi possível criar ou sincronizar o usuário no Supabase Auth.');
     }
 
-    // 3. Try creating Auth account if password provided
-    if (password) {
-      finalProfile.temp_password = password;
-      try {
-        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://ldumzwrwbhjtrnlioigg.supabase.co';
-        const supabaseKey = import.meta.env.VITE_SUPABASE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxkdW16d3J3YmhqdHJubGlvaWdnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMwNTU0MDcsImV4cCI6MjA4ODYzMTQwN30.PgzhWMBsYifm6ADnYm-EQu83DK9BShDQAVZlQw5sayU';
-        
-        const tempClient = createClient(supabaseUrl, supabaseKey, {
-          auth: {
-            persistSession: false,
-            autoRefreshToken: false,
-            detectSessionInUrl: false
-          }
-        });
+    const safeProfile: UserProfile = {
+      ...(result.profile || {}),
+      ...profile,
+      id: result.authUserId,
+      email: cleanEmail,
+      access_status: result.profile?.access_status || profile.access_status || 'active',
+      created_at: result.profile?.created_at || profile.created_at || new Date().toISOString(),
+    };
+    delete (safeProfile as any).temp_password;
 
-        const { data: authData, error: authError } = await tempClient.auth.signUp({
-          email: cleanEmail,
-          password: password,
-        });
-
-        if (authData?.user) {
-          finalProfile.id = authData.user.id;
-        } else if (authError) {
-          console.warn(`Auth signup warning for ${cleanEmail}:`, authError.message);
-          // Try logging in with the password to retrieve the user's Auth ID if already registered
-          try {
-            const { data: loginData } = await tempClient.auth.signInWithPassword({
-              email: cleanEmail,
-              password: password,
-            });
-            if (loginData?.user) {
-              finalProfile.id = loginData.user.id;
-            }
-          } catch (loginErr) {
-            console.warn('Login test during addProfile:', loginErr);
-          }
-        }
-      } catch (e: any) {
-        console.warn('Non-fatal auth account creation note:', e);
-      }
-    }
-
-    // 4. Ensure created_at is always present to satisfy Postgres NOT NULL constraints
-    if (!finalProfile.created_at) {
-      finalProfile.created_at = new Date().toISOString();
-    }
-
-    // 5. Save to local React state so UI updates immediately
     setState((s) => ({
       ...s,
-      profiles: [...s.profiles.filter((p) => p.id !== finalProfile.id && (p.email || "").trim().toLowerCase() !== cleanEmail), finalProfile],
+      profiles: [
+        ...s.profiles.filter((p) => p.id !== safeProfile.id && (p.email || '').trim().toLowerCase() !== cleanEmail),
+        safeProfile,
+      ],
     }));
-
-    // 6. Save/upsert to Supabase public.profiles table
-    try {
-      const { error } = await supabase.from('profiles').upsert([finalProfile]);
-      if (error) {
-        console.warn('Upsert profile warning:', error.message);
-        // Fallback: if temp_password column doesn't exist in DB, remove it and retry
-        const cleanProfile = { ...finalProfile };
-        delete (cleanProfile as any).temp_password;
-
-        const { error: errClean } = await supabase.from('profiles').upsert([cleanProfile]);
-        if (errClean) {
-          console.warn('Fallback clean profile upsert error:', errClean.message);
-          const { error: updateErr } = await supabase.from('profiles').update({
-            role: finalProfile.role,
-            teacher_id: finalProfile.teacher_id,
-          }).ilike('email', cleanEmail);
-
-          if (updateErr) {
-            console.warn('Update by email error:', updateErr.message);
-            await supabase.from('profiles').insert([{
-              id: finalProfile.id,
-              email: cleanEmail,
-              role: finalProfile.role,
-              teacher_id: finalProfile.teacher_id,
-              created_at: finalProfile.created_at || new Date().toISOString(),
-            }]);
-          }
-        }
-      }
-    } catch (e: any) {
-      console.warn('Error saving profile to Supabase:', e);
-    }
   };
 
   const updateProfile = async (id: string, updates: Partial<UserProfile>) => {
-    // 1. Validar permissão: SOMENTE super_admin pode alterar usuários, e-mails ou credenciais de acesso
     if (currentUserProfile?.role !== 'super_admin') {
       const err = 'Permissão negada. Apenas Super Administradores podem alterar usuários, e-mails ou perfis de acesso.';
       setGlobalError(err);
       throw new Error(err);
     }
 
+    const safeUpdates = { ...updates } as Partial<UserProfile>;
+    delete (safeUpdates as any).temp_password;
+
     setState((s) => ({
       ...s,
-      profiles: s.profiles.map((p) =>
-        p.id === id ? { ...p, ...updates } : p,
-      ),
+      profiles: s.profiles.map((p) => {
+        if (p.id !== id) return p;
+        const merged = { ...p, ...safeUpdates } as UserProfile;
+        delete (merged as any).temp_password;
+        return merged;
+      }),
     }));
 
-    try {
-      const { error } = await supabase.from('profiles').update(updates).eq('id', id);
-      if (error) {
-        if (error.message?.includes('temp_password') || error.code === '42703') {
-          // If temp_password column doesn't exist in Supabase DB table, update without it
-          const cleanUpdates = { ...updates };
-          delete (cleanUpdates as any).temp_password;
-          if (Object.keys(cleanUpdates).length > 0) {
-            await supabase.from('profiles').update(cleanUpdates).eq('id', id);
-          }
-        } else {
-          console.error('Error updating profile:', error);
-        }
-      }
-    } catch (e) {
-      console.warn('Error updating profile in Supabase:', e);
+    const { error } = await supabase.from('profiles').update(safeUpdates).eq('id', id);
+    if (error) {
+      console.error('Error updating profile:', error);
+      throw error;
     }
 
-    // If we updated the currently logged in user's profile, update current state
     const { data: { user } } = await supabase.auth.getUser();
     if (user && user.id === id) {
-      setCurrentUserProfile(prev => prev ? { ...prev, ...updates } : null);
+      setCurrentUserProfile(prev => prev ? { ...prev, ...safeUpdates } : null);
     }
   };
 
