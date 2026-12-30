@@ -4284,7 +4284,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
               status: 'active'
             });
             parsedTeachers.push(raphaelTeacher);
-          } else {
+          } else if (raphaelTeacher) {
             if (!raphaelTeacher.status) {
               raphaelTeacher.status = 'active';
             }
