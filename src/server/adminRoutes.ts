@@ -29,6 +29,9 @@ adminRouter.post('/create-or-resolve-user', async (req, res) => {
     if (!email || !role) {
       return res.status(400).json({ success: false, error: 'E-mail e role são obrigatórios.' });
     }
+    if (!['super_admin', 'admin', 'teacher'].includes(role)) {
+      return res.status(400).json({ success: false, error: 'Nível de acesso inválido.' });
+    }
 
     const cleanEmail = email.trim().toLowerCase();
 
@@ -108,7 +111,6 @@ adminRouter.post('/create-or-resolve-user', async (req, res) => {
       email: cleanEmail,
       role: role,
       teacher_id: role === 'teacher' && teacher_id ? teacher_id : null,
-      temp_password: password || null,
       access_status: 'active',
       created_at: new Date().toISOString()
     };
@@ -116,7 +118,7 @@ adminRouter.post('/create-or-resolve-user', async (req, res) => {
     const { data: savedProfile, error: profileErr } = await adminClient
       .from('profiles')
       .upsert([profilePayload])
-      .select()
+      .select('id,email,role,teacher_id,access_status,created_at')
       .single();
 
     if (profileErr) {
@@ -134,6 +136,81 @@ adminRouter.post('/create-or-resolve-user', async (req, res) => {
     });
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err?.message || 'Erro interno do servidor.' });
+  }
+
+});
+
+// POST /api/admin/reset-user-password
+// Altera a senha exclusivamente pela Auth Admin API; nunca grava a senha em public.profiles.
+adminRouter.post('/reset-user-password', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ success: false, error: 'Token de autenticação não fornecido.' });
+    }
+
+    const token = authHeader.replace('Bearer ', '').trim();
+    const { target_user_id, new_password } = req.body || {};
+
+    if (typeof target_user_id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(target_user_id)) {
+      return res.status(400).json({ success: false, error: 'Identificação do usuário inválida.' });
+    }
+    if (typeof new_password !== 'string' || new_password.length < 6 || new_password.length > 128) {
+      return res.status(400).json({ success: false, error: 'A nova senha deve ter entre 6 e 128 caracteres.' });
+    }
+
+    const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: `Bearer ${token}` } }
+    });
+
+    const { data: { user: callerUser }, error: callerErr } = await userClient.auth.getUser();
+    if (callerErr || !callerUser) {
+      return res.status(401).json({ success: false, error: 'Sessão inválida ou expirada.' });
+    }
+
+    const { data: callerProfile, error: profileErr } = await userClient
+      .from('profiles')
+      .select('role,access_status')
+      .eq('id', callerUser.id)
+      .maybeSingle();
+
+    if (profileErr || !callerProfile || callerProfile.role !== 'super_admin' ||
+        (callerProfile.access_status && callerProfile.access_status !== 'active')) {
+      return res.status(403).json({
+        success: false,
+        error: 'Permissão negada. Apenas um Super Admin com acesso ativo pode redefinir senhas.'
+      });
+    }
+
+    if (!SUPABASE_SERVICE_ROLE_KEY) {
+      return res.status(503).json({
+        success: false,
+        error: 'Chave administrativa não configurada no servidor.'
+      });
+    }
+
+    const adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { autoRefreshToken: false, persistSession: false }
+    });
+
+    const { data: targetUser, error: targetErr } = await adminClient.auth.admin.getUserById(target_user_id);
+    if (targetErr || !targetUser?.user) {
+      return res.status(404).json({ success: false, error: 'Usuário não encontrado no Supabase Auth.' });
+    }
+
+    const { error: updateErr } = await adminClient.auth.admin.updateUserById(target_user_id, {
+      password: new_password,
+    });
+    if (updateErr) {
+      return res.status(400).json({ success: false, error: 'O Supabase não conseguiu atualizar a senha. Verifique os requisitos da senha.' });
+    }
+
+    return res.json({
+      success: true,
+      message: 'Senha alterada com sucesso. Por segurança, ela não foi salva no cadastro.'
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || 'Erro interno ao redefinir senha.' });
   }
 });
 
