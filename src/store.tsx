@@ -3329,6 +3329,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         return;
       }
 
+      // Confirmar o perfil no banco antes de escolher quais módulos carregar.
+      const sessionEmail = (session.user.email || '').trim().toLowerCase();
+      let fetchProfile: UserProfile | null = null;
+      const { data: profileById, error: profileByIdErr } = await supabase
+        .from('profiles')
+        .select('id,email,role,teacher_id,created_at,access_status')
+        .eq('id', session.user.id)
+        .maybeSingle();
+
+      if (profileByIdErr) {
+        console.warn('[SECURITY] Não foi possível confirmar o perfil por ID:', profileByIdErr.message);
+      }
+      fetchProfile = profileById as UserProfile | null;
+
+      // Compatibilidade com uma conta antiga cujo ID de perfil diverge do Auth ID.
+      if (!fetchProfile && sessionEmail) {
+        const { data: profileByEmail, error: profileByEmailErr } = await supabase
+          .from('profiles')
+          .select('id,email,role,teacher_id,created_at,access_status')
+          .ilike('email', sessionEmail)
+          .maybeSingle();
+
+        if (profileByEmailErr) {
+          console.warn('[SECURITY] Não foi possível confirmar o perfil por e-mail:', profileByEmailErr.message);
+        }
+        fetchProfile = profileByEmail as UserProfile | null;
+      }
+
+      if (!fetchProfile ||
+          fetchProfile.access_status === 'blocked' ||
+          !['super_admin', 'admin', 'teacher'].includes(fetchProfile.role)) {
+        console.warn('[SECURITY] Carregamento interrompido: perfil ativo/autorizado não encontrado.');
+        return;
+      }
+
+      const isSuperAdminUser = fetchProfile.role === 'super_admin';
+      const isAdminUser = fetchProfile.role === 'admin' || isSuperAdminUser;
+      const isTeacherUser = fetchProfile.role === 'teacher';
+
       // Nunca executar dois carregamentos completos simultâneos, mesmo quando
       // o login solicitar uma atualização forçada. Isso reduz requisições
       // duplicadas sem interromper a gravação de aulas ou pagamentos.
@@ -3357,12 +3396,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           supabase.from('students').select('*'),
           supabase.from('teachers').select('*'),
           fetchAllClassesFromSupabase(),
-          fetchAllTransactionsFromSupabase(),
-          supabase.from('financial_plans').select('*'),
-          supabase.from('choir_voice_types').select('*'),
-          supabase.from('choir_registrations').select('*'),
+          isTeacherUser
+            ? Promise.resolve({ data: [] as any[], error: null })
+            : fetchAllTransactionsFromSupabase(),
+          isTeacherUser
+            ? Promise.resolve({ data: [] as any[], error: null })
+            : supabase.from('financial_plans').select('*'),
+          isTeacherUser
+            ? Promise.resolve({ data: [] as any[], error: null })
+            : supabase.from('choir_voice_types').select('*'),
+          isTeacherUser
+            ? Promise.resolve({ data: [] as any[], error: null })
+            : supabase.from('choir_registrations').select('*'),
           supabase.from('enrollments').select('*'),
-          supabase.from('financial_discount_rules').select('*'),
+          isTeacherUser
+            ? Promise.resolve({ data: [] as any[], error: null })
+            : supabase.from('financial_discount_rules').select('*'),
           supabase.from('groups').select('*')
         ]);
 
@@ -3382,22 +3431,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           });
         }
 
-        // Evitar reescrever o estado local com um extrato truncado.
-        if (transactionsErr || !transactions) {
+        // Só Super Admin e Admin carregam o extrato financeiro nesta rotina.
+        if (!isTeacherUser && (transactionsErr || !transactions)) {
           console.error('Falha ao carregar o extrato completo; mantendo o estado anterior.', transactionsErr);
           return;
         }
 
         let prospects: any[] = [];
-        try {
-          const { data, error } = await supabase.from('prospects').select('*');
-          if (error) {
-            console.warn('Could not load prospects from Supabase:', error.message);
-          } else {
-            prospects = data || [];
+        if (isAdminUser) {
+          try {
+            const { data, error } = await supabase.from('prospects').select('*');
+            if (error) {
+              console.warn('Could not load prospects from Supabase:', error.message);
+            } else {
+              prospects = data || [];
+            }
+          } catch (e) {
+            console.warn('Could not load prospects from Supabase:', e);
           }
-        } catch (e) {
-          console.warn('Could not load prospects from Supabase:', e);
         }
 
         let profiles: any[] = [];
@@ -3414,29 +3465,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
 
         let choirCollaborators: any[] = [];
         let loadedCollabsDb = false;
-        try {
-          const { data, error } = await supabase.from('choir_collaborators').select('*');
-          if (!error && data) {
-            choirCollaborators = data;
-            loadedCollabsDb = true;
+        if (isAdminUser) {
+          try {
+            const { data, error } = await supabase.from('choir_collaborators').select('*');
+            if (!error && data) {
+              choirCollaborators = data;
+              loadedCollabsDb = true;
+            }
+          } catch (e) {
+            console.warn('Could not load choir_collaborators from Supabase:', e);
           }
-        } catch (e) {
-          console.warn('Could not load choir_collaborators from Supabase:', e);
         }
 
         let choirRehearsals: any[] = [];
         let loadedRehearsalsDb = false;
-        try {
-          const { data, error } = await supabase.from('choir_rehearsals').select('*');
-          if (!error && data) {
-            choirRehearsals = data.map((r: any) => ({
-              ...r,
-              attendance: parseAttendance(r.attendance)
-            }));
-            loadedRehearsalsDb = true;
+        if (isAdminUser) {
+          try {
+            const { data, error } = await supabase.from('choir_rehearsals').select('*');
+            if (!error && data) {
+              choirRehearsals = data.map((r: any) => ({
+                ...r,
+                attendance: parseAttendance(r.attendance)
+              }));
+              loadedRehearsalsDb = true;
+            }
+          } catch (e) {
+            console.warn('Could not load choir_rehearsals from Supabase:', e);
           }
-        } catch (e) {
-          console.warn('Could not load choir_rehearsals from Supabase:', e);
         }
 
         let dbCredits: any[] = [];
@@ -3451,92 +3506,104 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
 
         let dbAffiliates: any[] = [];
         let affiliatesLoaded = false;
-        try {
-          const { data, error } = await supabase.from('affiliates').select('*').order('name');
-          if (!error && data) {
-            dbAffiliates = data;
-            affiliatesLoaded = true;
+        if (isAdminUser) {
+          try {
+            const { data, error } = await supabase.from('affiliates').select('*').order('name');
+            if (!error && data) {
+              dbAffiliates = data;
+              affiliatesLoaded = true;
+            }
+          } catch (e) {
+            console.warn('Could not load affiliates from Supabase:', e);
           }
-        } catch (e) {
-          console.warn('Could not load affiliates from Supabase:', e);
         }
 
         let dbAffiliateReferrals: any[] = [];
         let referralsLoaded = false;
-        try {
-          const { data, error } = await supabase.from('affiliate_referrals').select('*').order('created_at', { ascending: false });
-          if (!error && data) {
-            dbAffiliateReferrals = data;
-            referralsLoaded = true;
+        if (isAdminUser) {
+          try {
+            const { data, error } = await supabase.from('affiliate_referrals').select('*').order('created_at', { ascending: false });
+            if (!error && data) {
+              dbAffiliateReferrals = data;
+              referralsLoaded = true;
+            }
+          } catch (e) {
+            console.warn('Could not load affiliate_referrals from Supabase:', e);
           }
-        } catch (e) {
-          console.warn('Could not load affiliate_referrals from Supabase:', e);
         }
 
         let dbAffiliateRules: any[] = [];
         let rulesLoaded = false;
-        try {
-          const { data, error } = await supabase.from('affiliate_commission_rules').select('*').order('tier_quantity');
-          if (!error && data) {
-            dbAffiliateRules = data;
-            rulesLoaded = true;
+        if (isAdminUser) {
+          try {
+            const { data, error } = await supabase.from('affiliate_commission_rules').select('*').order('tier_quantity');
+            if (!error && data) {
+              dbAffiliateRules = data;
+              rulesLoaded = true;
+            }
+          } catch (e) {
+            console.warn('Could not load affiliate_commission_rules from Supabase:', e);
           }
-        } catch (e) {
-          console.warn('Could not load affiliate_commission_rules from Supabase:', e);
         }
 
         let dbAffiliateClosings: any[] = [];
         let closingsLoaded = false;
-        try {
-          const { data, error } = await supabase.from('affiliate_monthly_closings').select('*').order('competence', { ascending: false });
-          if (!error && data) {
-            dbAffiliateClosings = data;
-            closingsLoaded = true;
+        if (isAdminUser) {
+          try {
+            const { data, error } = await supabase.from('affiliate_monthly_closings').select('*').order('competence', { ascending: false });
+            if (!error && data) {
+              dbAffiliateClosings = data;
+              closingsLoaded = true;
+            }
+          } catch (e) {
+            console.warn('Could not load affiliate_monthly_closings from Supabase:', e);
           }
-        } catch (e) {
-          console.warn('Could not load affiliate_monthly_closings from Supabase:', e);
         }
 
         let dbAffiliateClosingItems: any[] = [];
         let closingItemsLoaded = false;
-        try {
-          const { data, error } = await supabase.from('affiliate_closing_items').select('*');
-          if (!error && data) {
-            dbAffiliateClosingItems = data;
-            closingItemsLoaded = true;
+        if (isAdminUser) {
+          try {
+            const { data, error } = await supabase.from('affiliate_closing_items').select('*');
+            if (!error && data) {
+              dbAffiliateClosingItems = data;
+              closingItemsLoaded = true;
+            }
+          } catch (e) {
+            console.warn('Could not load affiliate_closing_items from Supabase:', e);
           }
-        } catch (e) {
-          console.warn('Could not load affiliate_closing_items from Supabase:', e);
         }
 
         let dbCompetenceBillings: CompetenceBilling[] = [];
         let competenceBillingsLoaded = false;
-        try {
-          const { data, error } = await supabase
-            .from('competence_billings')
-            .select('*')
-            .order('competence', { ascending: false });
-          if (error) {
-            console.error('Error loading competence_billings from Supabase:', error);
-          } else if (data) {
-            dbCompetenceBillings = data.map((b: any) => ({
-              ...b,
-              base_price: Number(b.base_price || 0),
-              discount: Number(b.discount || 0),
-              final_price: Number(b.final_price || 0),
-              teacher_fee_value: b.teacher_fee_value != null ? Number(b.teacher_fee_value) : null,
-              teacher_share: Number(b.teacher_share || 0),
-              school_share: Number(b.school_share || 0),
-              is_paying: b.is_paying !== undefined ? !!b.is_paying : true,
-              is_frozen: !!b.is_frozen,
-              metadata: typeof b.metadata === 'object' && b.metadata !== null 
-                ? b.metadata 
-                : (typeof b.metadata === 'string' ? JSON.parse(b.metadata) : {})
-            }));
-            competenceBillingsLoaded = true;
+        if (isAdminUser) {
+          try {
+            const { data, error } = await supabase
+              .from('competence_billings')
+              .select('*')
+              .order('competence', { ascending: false });
+            if (error) {
+              console.error('Error loading competence_billings from Supabase:', error);
+            } else if (data) {
+              dbCompetenceBillings = data.map((b: any) => ({
+                ...b,
+                base_price: Number(b.base_price || 0),
+                discount: Number(b.discount || 0),
+                final_price: Number(b.final_price || 0),
+                teacher_fee_value: b.teacher_fee_value != null ? Number(b.teacher_fee_value) : null,
+                teacher_share: Number(b.teacher_share || 0),
+                school_share: Number(b.school_share || 0),
+                is_paying: b.is_paying !== undefined ? !!b.is_paying : true,
+                is_frozen: !!b.is_frozen,
+                metadata: typeof b.metadata === 'object' && b.metadata !== null
+                  ? b.metadata
+                  : (typeof b.metadata === 'string' ? JSON.parse(b.metadata) : {})
+              }));
+              competenceBillingsLoaded = true;
+            }
+          } catch (e) {
+            console.error('Unexpected error loading competence_billings from Supabase:', e);
           }
-        } catch (e) {
-          console.error('Unexpected error loading competence_billings from Supabase:', e);
         }
 
         // Clean up any legacy system backup items from choir_voice_types to prevent ghost resurrects
@@ -3730,9 +3797,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
             }
           };
           
-          syncToSupabase();
+          if (isSuperAdminUser) syncToSupabase();
 
-          const rawStudents = students && students.length > 0 ? students : s.students;
+          const rawStudents = isTeacherUser
+            ? (students || [])
+            : (students && students.length > 0 ? students : s.students);
           const parsedStudentsList = rawStudents.map((st: any) => {
             let not_eligible = false;
             let ineligibility_reason = "";
@@ -3764,7 +3833,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           });
 
           // Identify duplicate sets
-          const duplicateGroups = Object.values(studentsByCpf).filter(g => g.length > 1);
+          const duplicateGroups = isSuperAdminUser
+            ? Object.values(studentsByCpf).filter(g => g.length > 1)
+            : [];
           const studentsToKeep = [...parsedStudentsList];
           const duplicateIdsToDelete: string[] = [];
           const idMapping: Record<string, string> = {}; // maps duplicateId -> primaryId
@@ -3958,7 +4029,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           (s.classes || []).forEach(localClass => {
             if (!reconciledClasses.some(c => c.id === localClass.id)) {
               const pendingEntry = pendingSyncsToRegister[localClass.id];
-              if (pendingEntry && (pendingEntry as any).is_offline_created) {
+              if (pendingEntry &&
+                  (pendingEntry as any).is_offline_created &&
+                  (!isTeacherUser || localClass.teacher_id === fetchProfile.teacher_id)) {
                 reconciledClasses.push(localClass);
               } else {
                 console.log(`[ANTI-RESURRECTION] Skipping unconfirmed/deleted local class ${localClass.id}`);
@@ -3981,6 +4054,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           const seenUniqueClassIds = new Set<string>();
           const classesToKeep: ClassSession[] = [];
           for (const cls of reconciledClasses) {
+            if (isTeacherUser && cls.teacher_id !== fetchProfile.teacher_id) continue;
             if (cls.id) {
               if (!seenUniqueClassIds.has(cls.id)) {
                 seenUniqueClassIds.add(cls.id);
@@ -4059,11 +4133,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
             }
           };
 
-          if (duplicateIdsToDelete.length > 0) {
+          if (isSuperAdminUser && duplicateIdsToDelete.length > 0) {
             runDatabaseDeduplication();
           }
 
-          const rawProspects = prospects.length > 0 ? prospects : s.prospects;
+          const rawProspects = isTeacherUser ? [] : (prospects.length > 0 ? prospects : s.prospects);
           const parsedProspects = rawProspects.map((pr: any) => {
             let not_eligible = false;
             let ineligibility_reason = "";
@@ -4125,7 +4199,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           });
 
           let finalChoirCollaborators: any[] = [];
-          if (loadedCollabsDb) {
+          if (isTeacherUser) {
+            finalChoirCollaborators = [];
+          } else if (loadedCollabsDb) {
             finalChoirCollaborators = [...(choirCollaborators || [])];
           } else {
             finalChoirCollaborators = [...(choirCollaborators || [])];
@@ -4137,7 +4213,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           }
 
           let finalChoirRehearsals: any[] = [];
-          if (loadedRehearsalsDb) {
+          if (isTeacherUser) {
+            finalChoirRehearsals = [];
+          } else if (loadedRehearsalsDb) {
             finalChoirRehearsals = [...(choirRehearsals || [])];
           } else {
             finalChoirRehearsals = [...(choirRehearsals || [])];
@@ -4184,16 +4262,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
             syncCollaboratorsToSupabase(deduplicatedCollabs);
           }
 
-          const parsedTeachers = teachers && teachers.length > 0
-            ? teachers.map(normalizeTeacher)
-            : s.teachers.map(normalizeTeacher);
+          const parsedTeachers = (isTeacherUser
+            ? (teachers || []).filter((t: any) => String(t.id) === String(fetchProfile.teacher_id))
+            : (teachers && teachers.length > 0 ? teachers : s.teachers)
+          ).map(normalizeTeacher);
 
           // Ensure RAPHAEL AUGUSTO PINTO teacher record exists and has correct email
           let raphaelTeacher = (parsedTeachers || []).find((t: any) =>
             (t.email && t.email.trim().toLowerCase() === 'raphael.augustop@gmail.com') ||
             (t.name && t.name.toUpperCase().includes('RAPHAEL AUGUSTO'))
           );
-          if (!raphaelTeacher) {
+          if (!raphaelTeacher && !isTeacherUser) {
             raphaelTeacher = normalizeTeacher({
               id: 'dada085e-c187-43d2-9ab0-a9e0539df450',
               name: 'RAPHAEL AUGUSTO PINTO',
@@ -4218,7 +4297,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           }
 
           // Nunca recuperar senhas de versões antigas do cache local.
-          const baseProfiles = (profiles.length > 0 ? profiles : s.profiles).map((p: any) => {
+          const baseProfiles = (isTeacherUser || !isSuperAdminUser
+            ? (profiles || [])
+            : (profiles.length > 0 ? profiles : s.profiles)
+          ).map((p: any) => {
             const { temp_password: _discardedPassword, ...safeProfile } = p || {};
             return safeProfile;
           });
@@ -4233,15 +4315,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
             teachers: parsedTeachers,
             classes: classesToKeep,
             transactions: transactions || [],
-            financialPlans: financialPlans || [],
-            choirVoiceTypes: (choirVoiceTypes || []).filter(
+            financialPlans: isTeacherUser ? [] : (financialPlans || []),
+            choirVoiceTypes: isTeacherUser ? [] : (choirVoiceTypes || []).filter(
               (v: any) => v.id !== 'sys_rehearsals_backup' && v.id !== 'sys_collaborators_backup'
             ),
-            choirRegistrations: finalChoirRegistrations,
-            choirCollaborators: deduplicatedCollabs,
-            choirRehearsals: deduplicatedRehearsals,
+            choirRegistrations: isTeacherUser ? [] : finalChoirRegistrations,
+            choirCollaborators: isTeacherUser ? [] : deduplicatedCollabs,
+            choirRehearsals: isTeacherUser ? [] : deduplicatedRehearsals,
             enrollments: finalEnrollments,
-            discountRules: discountRules || [],
+            discountRules: isTeacherUser ? [] : (discountRules || []),
             groups: (groups || []).map((g: any) => {
               let payment_type: 'group' | 'individual' = 'individual';
               let price: number | undefined = undefined;
@@ -4272,9 +4354,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
                 frequency,
               };
             }),
-            prospects: parsedProspects,
+            prospects: isTeacherUser ? [] : parsedProspects,
             profiles: uniqueProfiles,
-            credits: (() => {
+            credits: isTeacherUser ? (dbCredits || []) : (() => {
               const baseCredits: Credit[] = dbCredits && dbCredits.length > 0 ? dbCredits : (s.credits || []);
               const creditsMap = new Map<string, Credit>();
               baseCredits.forEach((c: Credit) => {
@@ -4377,12 +4459,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
 
               return reconciled;
             })(),
-            affiliates: affiliatesLoaded ? dbAffiliates : (s.affiliates || []),
-            affiliateReferrals: referralsLoaded ? dbAffiliateReferrals : (s.affiliateReferrals || []),
-            affiliateCommissionRules: rulesLoaded ? dbAffiliateRules : (s.affiliateCommissionRules || []),
-            affiliateClosings: closingsLoaded ? dbAffiliateClosings : (s.affiliateClosings || []),
-            affiliateClosingItems: closingItemsLoaded ? dbAffiliateClosingItems : (s.affiliateClosingItems || []),
-            competenceBillings: competenceBillingsLoaded ? dbCompetenceBillings : (s.competenceBillings || []),
+            affiliates: isTeacherUser ? [] : (affiliatesLoaded ? dbAffiliates : (s.affiliates || [])),
+            affiliateReferrals: isTeacherUser ? [] : (referralsLoaded ? dbAffiliateReferrals : (s.affiliateReferrals || [])),
+            affiliateCommissionRules: isTeacherUser ? [] : (rulesLoaded ? dbAffiliateRules : (s.affiliateCommissionRules || [])),
+            affiliateClosings: isTeacherUser ? [] : (closingsLoaded ? dbAffiliateClosings : (s.affiliateClosings || [])),
+            affiliateClosingItems: isTeacherUser ? [] : (closingItemsLoaded ? dbAffiliateClosingItems : (s.affiliateClosingItems || [])),
+            competenceBillings: isTeacherUser ? [] : (competenceBillingsLoaded ? dbCompetenceBillings : (s.competenceBillings || [])),
           };
         });
 
