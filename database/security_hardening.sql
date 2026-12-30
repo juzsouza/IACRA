@@ -374,9 +374,14 @@ BEGIN
   SELECT p.teacher_id
     INTO v_teacher_id
   FROM public.profiles AS p
-  WHERE p.id = (SELECT auth.uid())::text
+  WHERE (
+      p.id = (SELECT auth.uid())::text
+      OR lower(p.email) = lower((SELECT auth.jwt() ->> 'email'))
+    )
     AND p.role = 'teacher'
-    AND (p.access_status IS NULL OR p.access_status = 'active');
+    AND (p.access_status IS NULL OR p.access_status = 'active')
+  ORDER BY (p.id = (SELECT auth.uid())::text) DESC
+  LIMIT 1;
 
   IF v_teacher_id IS NULL THEN
     RAISE EXCEPTION 'teacher_profile_required' USING ERRCODE = '42501';
