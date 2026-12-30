@@ -89,10 +89,58 @@ $$;
 REVOKE ALL ON FUNCTION app_private.iacra_actor_role() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION app_private.iacra_actor_teacher_id() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION app_private.iacra_teacher_can_access_student(text) FROM PUBLIC, anon;
+
+-- Respeita negativas explicitas ja cadastradas para perfil ou usuario.
+-- Uma excecao individual tem precedencia sobre a regra geral do perfil.
+CREATE OR REPLACE FUNCTION app_private.iacra_actor_explicitly_denied(p_permission_key text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $
+  WITH actor_profile AS (
+    SELECT p.id, p.role
+    FROM public.profiles AS p
+    WHERE (
+        p.id = (SELECT auth.uid())::text
+        OR lower(p.email) = lower((SELECT auth.jwt() ->> 'email'))
+      )
+      AND (p.access_status IS NULL OR p.access_status = 'active')
+    ORDER BY (p.id = (SELECT auth.uid())::text) DESC
+    LIMIT 1
+  )
+  SELECT COALESCE(
+    (
+      SELECT CASE
+        WHEN p.role = 'super_admin' THEN false
+        ELSE COALESCE(
+          (SELECT o.decision = 'deny'
+           FROM app_private.eavra_user_permission_overrides AS o
+           WHERE o.profile_id = p.id
+             AND o.permission_key = p_permission_key),
+          (SELECT r.decision = 'deny'
+           FROM app_private.eavra_role_permissions AS r
+           WHERE r.role = p.role
+             AND r.permission_key = p_permission_key),
+          false
+        )
+      END
+      FROM actor_profile AS p
+    ),
+    false
+  );
+$;
+
+REVOKE ALL ON FUNCTION app_private.iacra_actor_role() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION app_private.iacra_actor_teacher_id() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION app_private.iacra_teacher_can_access_student(text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION app_private.iacra_actor_explicitly_denied(text) FROM PUBLIC, anon;
 GRANT USAGE ON SCHEMA app_private TO authenticated;
 GRANT EXECUTE ON FUNCTION app_private.iacra_actor_role() TO authenticated;
 GRANT EXECUTE ON FUNCTION app_private.iacra_actor_teacher_id() TO authenticated;
 GRANT EXECUTE ON FUNCTION app_private.iacra_teacher_can_access_student(text) TO authenticated;
+GRANT EXECUTE ON FUNCTION app_private.iacra_actor_explicitly_denied(text) TO authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 2. Retirar acesso direto de usuarios sem login as tabelas e sequencias.
@@ -229,6 +277,43 @@ CREATE POLICY iacra_admin_read_transactions
 ON public.transactions
 FOR SELECT TO authenticated
 USING (app_private.iacra_actor_role() = 'admin');
+
+-- Respeitar negativas explicitas do catalogo de permissoes sem substituir
+-- as demais regras dos tres perfis.
+CREATE POLICY iacra_admin_deny_classes_create
+ON public.classes AS RESTRICTIVE
+FOR INSERT TO authenticated
+WITH CHECK (
+  app_private.iacra_actor_role() = 'super_admin'
+  OR (
+    NOT app_private.iacra_actor_explicitly_denied('classes.create')
+    AND NOT app_private.iacra_actor_explicitly_denied('agenda.create')
+  )
+);
+
+CREATE POLICY iacra_admin_deny_students_create
+ON public.students AS RESTRICTIVE
+FOR INSERT TO authenticated
+WITH CHECK (
+  app_private.iacra_actor_role() = 'super_admin'
+  OR NOT app_private.iacra_actor_explicitly_denied('students.create')
+);
+
+CREATE POLICY iacra_admin_deny_teachers_create
+ON public.teachers AS RESTRICTIVE
+FOR INSERT TO authenticated
+WITH CHECK (
+  app_private.iacra_actor_role() = 'super_admin'
+  OR NOT app_private.iacra_actor_explicitly_denied('teachers.create')
+);
+
+CREATE POLICY iacra_admin_deny_choir_create
+ON public.choir_registrations AS RESTRICTIVE
+FOR INSERT TO authenticated
+WITH CHECK (
+  app_private.iacra_actor_role() = 'super_admin'
+  OR NOT app_private.iacra_actor_explicitly_denied('coral.create')
+);
 
 CREATE POLICY iacra_admin_read_financial_plans
 ON public.financial_plans
